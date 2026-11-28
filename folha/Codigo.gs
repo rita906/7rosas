@@ -727,7 +727,7 @@ function checkout_(corpo) {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
       line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-        product_data: { name: `Terço ${p.cor}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos.', images: [fotoUrl_(p.foto)] } } })),
+        product_data: { name: `Terço ${p.cor}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
       shipping_address_collection: { allowed_countries: ['PT'] },
       phone_number_collection: { enabled: true },
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
