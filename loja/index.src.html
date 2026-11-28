@@ -3,22 +3,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Karla:wght@400;500;700&display=swap">
 <style>
-/* Layout: uma coluna centrada, como um santinho; tons pastel e dourado tirados da aguarela do logotipo. Um só tema, claro, por escolha. */
+/* Feita para o telemóvel de quem chega do Instagram: a compra fica logo no primeiro ecrã, e a história vem depois.
+   Tons pastel e dourado tirados da aguarela do logotipo. Um só tema, claro, por escolha. */
 :root{
   --bg:#fdf9f3; --paper:#fffdf9; --ink:#4b4038; --muted:#85786b; --line:#ece2d3;
-  --gold:#9a7843; --gold-soft:#d9c39b; --rose:#b56f7f; --blush:#f8e6e8; --sky:#e7eff8; --sage:#eef3e8;
+  --gold:#9a7843; --gold-soft:#d9c39b; --rose:#b56f7f; --blush:#f8e6e8; --sky:#e7eff8; --sage:#eef3e8; --green:#5b7a4e;
   --display:"IM Fell English", Georgia, "Times New Roman", serif;
   --body:"Karla", system-ui, -apple-system, sans-serif;
   color-scheme:light;
 }
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:640px;margin:0 auto;padding-block:32px 72px;display:grid;gap:72px;text-align:center}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:600px;margin:0 auto;padding-block:16px 48px;display:grid;gap:64px;text-align:center}
 .wrap,section{grid-template-columns:minmax(0,1fr)}
 .wrap > *, section > *, .card > *{min-width:0;max-width:100%;box-sizing:border-box}
 .nw{white-space:nowrap}
 h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;overflow-wrap:break-word}
-h2{font-size:clamp(28px,6.5vw,36px);line-height:1.15;color:var(--ink)}
+h1{font-size:clamp(32px,8.5vw,44px);line-height:1.08}
+h2{font-size:clamp(28px,6.5vw,36px);line-height:1.15}
 h3{font-size:24px;line-height:1.2}
 p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -26,271 +29,256 @@ p{margin:0}
 .prose{display:grid;gap:16px;max-width:34em;margin:0 auto;text-wrap:pretty}
 .muted{color:var(--muted)}
 em{font-style:italic;color:var(--ink)}
-
-header{display:grid;gap:14px;justify-items:center}
-.hero{width:min(100%,440px);aspect-ratio:1}
-.motto{font-family:var(--display);font-style:italic;font-size:26px;color:var(--gold)}
-.missao{font-size:20px;font-weight:500;color:var(--ink);max-width:26em;text-wrap:balance}
-.paz{gap:6px}
-.paz-frase{font-family:var(--display);font-size:clamp(30px,7vw,42px);line-height:1.15;color:var(--gold);text-wrap:balance}
-.lead{font-size:19px;color:var(--muted);max-width:30em;text-wrap:pretty}
-.lead b{color:var(--ink);font-weight:500}
-
 section{display:grid;gap:22px;justify-items:center}
 section > .head{display:grid;gap:10px;justify-items:center}
 .ornament{color:var(--gold-soft);font-family:var(--display);font-size:22px;letter-spacing:.6em;padding-left:.6em}
-
 blockquote{margin:0 auto;max-width:30em;font-family:var(--display);font-style:italic;font-size:21px;line-height:1.4;color:var(--gold)}
-blockquote.small{font-size:18px}
-.traducao{font-style:italic;font-size:15px}
+.hint{font-size:14px;color:var(--muted);font-weight:400}
 
-/* contas */
-.beads{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;row-gap:8px;padding:6px 0}
-.bead{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 0 rgba(120,90,60,.12),inset 2px 2px 0 rgba(255,255,255,.6),0 0 0 1px rgba(120,90,60,.12)}
-.bead.pater{width:22px;height:22px}
-.cord{width:5px;height:2px;flex:none}
-.beads.big .bead{width:22px;height:22px}.beads.big .bead.pater{width:30px;height:30px}.beads.big .cord{width:6px;height:3px}
-.beads.tiny .bead{width:9px;height:9px}.beads.tiny .bead.pater{width:13px;height:13px}.beads.tiny .cord{width:2px}
-.beads.tiny .gap{width:10px}
-
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%}
-@media (max-width:540px){.compare{grid-template-columns:1fr}}
-.tile{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px 18px;display:grid;gap:12px;align-content:start;justify-items:center}
-.tile .count{font-size:14px;color:var(--muted)}
-.tile.dezena{background:var(--blush)}
-.tile.terco{background:var(--sky)}
-
-.rosas{width:100%;max-width:560px;height:auto;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 8%,#000 92%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 8%,#000 92%,transparent 100%);mask-composite:intersect}
-
-.steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}
-@media (max-width:540px){.steps{grid-template-columns:1fr}}
-.steps li{display:grid;gap:10px;justify-items:center;align-content:start;padding:8px}
-.steps .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:24px;color:var(--gold);border:1px solid var(--gold-soft);background:var(--paper)}
-.steps b{font-weight:700}
-.steps p{font-size:15px;color:var(--muted)}
+/* barra de cima */
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin-left:calc(-1*max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
-.topbar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:18px;padding-block:8px}
-.casa{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--gold);border:1px solid var(--gold-soft)}
-.casa:focus-visible,.topbar a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
-.topbar .lnk{color:var(--ink);text-decoration:none;font-weight:500}
-.topbar .btn{margin-left:auto;padding:9px 18px;font-size:15px}
-.rezar{margin:0;padding:0;list-style:none;display:grid;gap:12px;text-align:left;max-width:32em}
-.rezar li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
-.rezar .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:20px;color:var(--gold);border:1px solid var(--gold-soft)}
-.misterios{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
-@media (max-width:540px){.misterios{grid-template-columns:1fr}}
-.misterios div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px}
-.misterios b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--rose)}
-.misterios i{font-size:14px;color:var(--muted)}
-.misterios p{font-size:15px}
-.oracoes{display:grid;gap:8px;width:100%;text-align:left}
-.oracoes details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
-.oracoes summary{cursor:pointer;font-family:var(--display);font-size:20px;color:var(--gold)}
-.oracoes details p{margin-top:8px}
-.ops{display:grid;gap:12px;width:100%}
-.op{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:8px}
-.op .r{color:var(--rose);font-size:20px;letter-spacing:2px}
-.op .quem{font-size:14px;color:var(--muted)}
-.menu-bt{background:none;cursor:pointer;padding:0}
-.marca{font-family:var(--display);font-size:22px;color:var(--gold)}
+.topbar-in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:14px;padding-block:8px}
+.casa{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--gold);border:1px solid var(--gold-soft);background:none;cursor:pointer;padding:0}
+.casa:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.marca{font-family:var(--display);font-size:24px;color:var(--gold);text-decoration:none}
+.estado{margin-left:auto;font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;background:var(--sage);color:var(--green);white-space:nowrap}
+.estado.fechada{background:var(--blush);color:var(--rose)}
 .veu{position:fixed;inset:0;background:rgba(75,64,56,.35);z-index:40}
 .gaveta{position:fixed;top:0;bottom:0;left:0;width:min(82vw,300px);z-index:41;background:var(--paper);border-right:1px solid var(--line);
   padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));
   display:flex;flex-direction:column;gap:4px;box-shadow:8px 0 30px rgba(75,64,56,.15);overflow-y:auto}
 .gaveta-tit{font-family:var(--display);font-size:28px;color:var(--gold);margin:0 0 12px}
 .gaveta a{color:var(--ink);text-decoration:none;font-size:18px;padding:12px 0;border-bottom:1px solid var(--line)}
-.gaveta a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .gaveta-motto{margin-top:auto;font-family:var(--display);font-style:italic;color:var(--rose);font-size:18px;padding-top:20px}
 @media (prefers-reduced-motion:no-preference){.gaveta{animation:entra .22s ease-out}@keyframes entra{from{transform:translateX(-100%)}to{transform:none}}}
-.misterios{grid-template-columns:1fr !important}
-.misterios div{text-align:left}
+
+/* primeiro ecrã */
+.topo{display:grid;gap:14px;justify-items:center}
+.foto{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:22px;display:block}
+.topo .sub{font-size:18px;color:var(--muted);max-width:28em;text-wrap:pretty}
+.selos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;font-size:14px;color:var(--ink)}
+.selos span::before{content:"✓ ";color:var(--green);font-weight:700}
+
+/* a loja */
+#comprar{margin-top:-40px}
+.loja{background:var(--paper);border:1px solid var(--gold-soft);border-radius:24px;padding:22px 16px;display:grid;gap:18px;width:100%;box-sizing:border-box;box-shadow:0 10px 30px rgba(154,120,67,.12)}
+.loja .head{display:grid;gap:6px}
+.resta{font-weight:700;color:var(--rose);font-size:16px}
+.barra{width:100%;max-width:320px;height:8px;border-radius:999px;background:var(--blush);overflow:hidden;margin:0 auto}
+.barra i{display:block;height:100%;border-radius:999px;background:var(--rose);transition:width .6s ease}
+.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:15px 26px;cursor:pointer;background:var(--gold);color:#fffdf9;text-align:center;text-decoration:none;display:inline-block;font-size:17px}
+.btn.cheio{width:100%}
+.btn.ghost{background:var(--blush);color:var(--rose)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.pagas{font-size:14px;color:var(--muted);text-wrap:pretty}
+.erro{color:var(--rose);font-weight:700;font-size:15px}
+
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{appearance:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip .pt{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(120,90,60,.2)}
+.chip.on{border-color:var(--gold);background:#fff;box-shadow:0 0 0 2px var(--gold-soft)}
+.chip small{font-weight:400;color:var(--muted)}
+.chip:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.pecas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.peca{appearance:none;font:inherit;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;position:relative;display:grid;text-align:left}
+.peca img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.peca .leg{padding:8px 10px 10px;display:grid;line-height:1.25}
+.peca .leg b{font-family:var(--display);font-weight:400;font-size:18px}
+.peca .leg span{font-size:13px;color:var(--muted)}
+.peca.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
+.peca .visto{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,253,249,.9);border:1.5px solid var(--gold-soft);display:grid;place-items:center;color:transparent;font-weight:700}
+.peca.on .visto{background:var(--gold);border-color:var(--gold);color:#fff}
+.peca:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.lupa{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,253,249,.9);border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.vazio{color:var(--muted);font-style:italic}
+.grande-foto{position:fixed;inset:0;z-index:50;background:rgba(40,32,26,.85);display:grid;place-items:center;padding:16px;grid-template-rows:1fr auto;gap:14px}
+.grande-foto img{max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;align-self:end}
+.grande-foto .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.contas{background:var(--sage);border-radius:22px;padding:26px 18px}
+#arrasto{flex-wrap:nowrap}#arrasto .bead{width:16px;height:16px}#arrasto .bead.pater{width:22px;height:22px}
+.arrasto{background:var(--paper);border-radius:16px;padding:18px 10px;width:100%;box-sizing:border-box}
+.beads.grande .bead{width:20px;height:20px}.beads.grande .bead.pater{width:26px;height:26px}.beads.grande .cord{width:5px;height:3px}
+.beads .vao{flex:1 1 40px;max-width:70px;height:3px;background:#e6d9c3}
+/* contas desenhadas */
+.beads{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;row-gap:6px;padding:4px 0}
+.bead{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset -2px -2px 0 rgba(120,90,60,.12),inset 2px 2px 0 rgba(255,255,255,.6),0 0 0 1px rgba(120,90,60,.12)}
+.bead.pater{width:16px;height:16px}
+.cord{width:3px;height:2px;flex:none}
+
+/* lista de espera */
+.espera{display:grid;gap:14px;text-align:left;background:var(--sky);border-radius:18px;padding:18px 16px}
+.espera h3{font-size:22px;text-align:center}
+.espera p{text-align:center}
+.field{display:grid;gap:6px}
+.field > label{font-weight:700;font-size:15px}
+input,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;box-sizing:border-box}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.row{grid-template-columns:1fr}}
+.ok{color:var(--green);font-weight:700;text-align:center}
+
+/* barra de baixo, sempre à mão */
+.fundo{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(253,249,243,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.fundo-in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.fundo-txt{display:grid;line-height:1.25;text-align:left;min-width:0}
+.fundo-txt b{font-size:17px}
+.fundo-txt span{font-size:13px;color:var(--rose);font-weight:700}
+.fundo .btn{margin-left:auto;padding:13px 22px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.fundo{transition:transform .25s ease}}
+.fundo.escondida{transform:translateY(110%)}
+
+/* como funciona a pré-venda */
+.passos{margin:0;padding:0;list-style:none;display:grid;gap:12px;width:100%;text-align:left}
+.passos li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.passos .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--gold);border:1px solid var(--gold-soft)}
+.passos b{display:block;margin-bottom:2px}
+.passos p{font-size:15px;color:var(--muted)}
+
+.recebes{margin:0;padding:0;list-style:none;display:grid;gap:10px;text-align:left;max-width:30em}
+.recebes li{display:grid;grid-template-columns:28px 1fr;gap:8px}
+.recebes li::before{content:"✿";color:var(--rose);font-size:18px;line-height:1.4}
+
+.mao{background:#fbf0d9;border-radius:22px;padding:26px 18px}
+.galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.galeria img{flex:0 0 62%;max-width:260px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;scroll-snap-align:center}
+
+.perguntas{display:grid;gap:8px;width:100%;text-align:left}
+.perguntas details,.oracoes details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.perguntas summary{cursor:pointer;font-weight:700}
+.perguntas details p{margin-top:8px;color:var(--ink)}
+.perguntas a{color:var(--rose);font-weight:700}
+
+.ops{display:grid;gap:12px;width:100%}
+.op{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:8px}
+.op .r{color:var(--rose);font-size:20px;letter-spacing:2px}
+.op .quem{font-size:14px;color:var(--muted)}
+
+/* o resto, como estava */
+.paz{gap:6px}
+.paz-frase{font-family:var(--display);font-size:clamp(30px,7vw,42px);line-height:1.15;color:var(--gold);text-wrap:balance}
+.rosas{width:100%;max-width:560px;height:auto;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 8%,#000 92%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 8%,#000 92%,transparent 100%);mask-composite:intersect}
+.como-rezar{width:100%;max-width:560px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.misterios{display:grid;grid-template-columns:1fr;gap:12px;width:100%}
+.misterios div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:4px;text-align:left}
+.misterios b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--rose)}
+.misterios i{font-size:14px;color:var(--muted)}
 .misterios .exp{color:var(--ink);font-size:16px}
 .misterios ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:16px}
 .misterios li{display:grid;grid-template-columns:32px 1fr}
 .misterios li span{font-family:var(--display);color:var(--gold)}
-.como-rezar{width:100%;max-width:560px;height:auto;border-radius:18px;border:1px solid var(--line)}
-.aviso{background:var(--blush);color:var(--ink);text-align:center;font-size:15px;line-height:1.4;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 0 calc(-1*max(16px,env(safe-area-inset-right,0px)));padding:10px max(16px,env(safe-area-inset-left,0px))}
-.aviso a{color:var(--rose);font-weight:700}
-.btn:disabled{opacity:.55;cursor:default}
-.stock{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px}
-.stock.em{background:var(--sage);color:#5b7a4e}
-.stock.enc{background:var(--blush);color:var(--rose)}
-.fim-num{font-family:var(--display);font-size:24px;color:var(--gold)}
-.steps .prazo{background:var(--sage);border-radius:12px;padding:8px 10px;color:var(--ink);font-size:14px}
-.flutuante{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--gold);color:#fffdf9;font-weight:700;text-decoration:none;border-radius:999px;padding:14px 22px;box-shadow:0 6px 18px rgba(75,64,56,.25)}
-.flutuante:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.pok{color:#5b7a4e;font-weight:700}
-
-.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px 22px;display:grid;gap:26px;width:100%;box-sizing:border-box}
-.group{display:grid;gap:12px;justify-items:center}
-.legend{font-weight:700;font-size:15px}
-.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
-.opt{appearance:none;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 12px;display:grid;gap:6px;justify-items:center;cursor:pointer}
-.opt[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft);background:var(--paper)}
-.opt:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.opt.wide{grid-column:1/-1;border-style:dashed}
-.opt:disabled{cursor:default;opacity:.75}
-.opt.wide[aria-pressed="true"]{border-style:solid}
-.opt .name{font-family:var(--display);font-size:21px}
-.opt .desc{font-size:14px;color:var(--muted)}
-.opt .price{font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
-.preview{background:var(--bg);border-radius:16px;padding:18px 10px;width:100%;box-sizing:border-box}
-.swatches{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.sw{appearance:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--paper);outline:1px solid var(--line);cursor:pointer}
-.sw[aria-pressed="true"]{outline:3px solid var(--gold);outline-offset:2px}
-.sw:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.buy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px}
-.qty{display:flex;align-items:center;gap:10px}
-.qty button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
-.qty output{min-width:2ch;font-weight:700;font-variant-numeric:tabular-nums}
-
-.items{display:grid;gap:10px;text-align:left}
-.item{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px dashed var(--line);padding-bottom:10px}
-.item > div:first-child{min-width:0}
-.item small{color:var(--muted);display:block}
-.item button{background:none;border:0;color:var(--rose);cursor:pointer;font:inherit;font-size:14px}
-.total{display:flex;justify-content:space-between;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
-form.card{text-align:left}
-.field{display:grid;gap:8px}
-.check{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;cursor:pointer}
-.check input{width:20px;height:20px;accent-color:var(--gold)}
-.field > label{font-weight:700;font-size:15px}
-.hint{font-size:14px;color:var(--muted);font-weight:400}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;box-sizing:border-box}
-input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:480px){.row,.choice{grid-template-columns:1fr}}
-.btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:14px 26px;cursor:pointer;background:var(--gold);color:#fffdf9;text-align:center;text-decoration:none;display:inline-block}
-.btn.ghost{background:var(--blush);color:var(--rose)}
-.btn:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.empty{color:var(--muted);font-style:italic;text-align:center}
-.pay{background:var(--sage);border-radius:16px;padding:20px;display:grid;gap:10px;text-align:center}
-.pay strong{font-variant-numeric:tabular-nums}
-.msg{white-space:pre-wrap;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:220px;overflow:auto;text-align:left}
-.note{font-size:13px;color:var(--muted)}
-footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:20px}
-/* pré-venda: um cartão com os lugares que restam e o preço especial ao lado do preço de depois */
-.pv{background:var(--paper);border:1px solid var(--gold-soft);border-radius:22px;padding:26px 20px;display:grid;gap:16px;width:100%;box-sizing:border-box;justify-items:center;box-shadow:0 10px 30px rgba(154,120,67,.12)}
-.pv h2{margin:0}
-.pv .prose{margin:0}
-.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
-@media(max-width:520px){.pv-grid{grid-template-columns:1fr}}
-.pv-item{border-radius:16px;padding:16px 14px;display:grid;gap:6px;justify-items:center}
-.pv-item.t{background:var(--sky)}.pv-item.d{background:var(--blush)}
-.pv-item h3{margin:0;font-family:var(--display);font-weight:400;font-size:22px}
-.pv-preco{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;justify-content:center}
-.pv-preco b{font-family:var(--display);font-weight:400;font-size:36px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
-.pv-preco span{font-size:14px;color:var(--muted)}
-.pv-barra{width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,.75);overflow:hidden}
-.pv-barra i{display:block;height:100%;border-radius:999px;background:var(--rose);transition:width .6s ease}
-.pv-resta{font-size:15px;font-weight:700;color:var(--rose)}
-.pv-resta.fim{color:var(--muted)}
-.pv-sete{width:100%;box-sizing:border-box;border-radius:18px;padding:20px 18px;display:grid;gap:8px;justify-items:center;text-align:center;
-  background:linear-gradient(135deg,#fbf0d9,#f6e3c4);border:1px solid var(--gold-soft)}
-.pv-sete h3{margin:0;font-family:var(--display);font-weight:400;font-size:28px;color:var(--gold)}
-.pv-sete p{margin:0;max-width:30em}
-.pv-sete .pv-preco b{font-size:42px}
-.pv-sete .pv-barra{max-width:260px}
-.pv-linha{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border-bottom:1px dashed rgba(154,120,67,.25);padding:4px 0}
-.pv-linha .pv-preco b{font-size:28px}
-.pv .prazo-pv{font-size:14px;color:var(--muted);max-width:30em;text-align:center}
-.pv-antes{font-size:13px;color:var(--muted)}
-.mao{background:var(--honey,#fbf0d9);border-radius:22px;padding:26px 22px}
-.ebook{background:var(--sky);border-radius:22px;padding:26px 22px}
-.ebook-capa{width:min(260px,70vw);border-radius:6px;box-shadow:0 10px 30px rgba(75,64,56,.18)}
+.oracoes{display:grid;gap:8px;width:100%;text-align:left}
+.oracoes summary{cursor:pointer;font-family:var(--display);font-size:20px;color:var(--gold)}
+.oracoes details p{margin-top:8px}
+.ebook{background:var(--sky);border-radius:22px;padding:26px 18px}
+.ebook-capa{width:min(240px,64vw);border-radius:6px;box-shadow:0 10px 30px rgba(75,64,56,.18)}
 .ebook-pags{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;width:100%}
 .ebook-pags img{width:100%;border-radius:4px;border:1px solid var(--line);background:var(--paper)}
 .ebook-lista{margin:0 auto;padding-left:1.2em;text-align:left}
 .ebook-preco{font-family:var(--display);font-size:34px;color:var(--gold);margin:0}
 .ebook-preco small{display:block;font-family:var(--body);font-size:14px;color:var(--muted)}
 .ebook .btn[aria-disabled="true"]{opacity:.55;cursor:default}
-.galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-.galeria img{flex:0 0 62%;max-width:260px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;scroll-snap-align:center}
-@media(prefers-reduced-motion:reduce){.pv-barra i{transition:none}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px 18px;display:grid;gap:18px;width:100%;box-sizing:border-box}
+form.card{text-align:left}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pok{color:var(--green);font-weight:700}
+footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:20px}
+
+/* depois de pagar */
+.obrigada{position:fixed;inset:0;z-index:50;background:rgba(75,64,56,.4);display:grid;place-items:center;padding:16px}
+.obrigada .card{max-width:440px;text-align:center;box-shadow:0 20px 60px rgba(75,64,56,.3)}
+@media(prefers-reduced-motion:reduce){.barra i{transition:none}}
 </style>
 
-<nav class="topbar" aria-label="Navegação"><div class="topbar-in"><button type="button" class="casa menu-bt" id="menuBt" aria-label="Abrir o menu" aria-expanded="false" aria-controls="gaveta"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="casa" href="#topo" aria-label="Voltar ao início"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a><span class="marca">Sete Rosas</span></div></nav>
-<div class="aviso" id="aviso"><b>Primeira pré-venda aberta.</b> <span id="avisoResta">Só 20 terços e 30 dezenas.</span> <a href="#t-escolher">Reservar o meu</a></div>
+<nav class="topbar" aria-label="Navegação"><div class="topbar-in">
+  <button type="button" class="casa" id="menuBt" aria-label="Abrir o menu" aria-expanded="false" aria-controls="gaveta"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="marca" href="#topo">Sete Rosas</a>
+  <span class="estado" id="estado">Pré-venda aberta</span>
+</div></nav>
 <div class="veu" id="veu" hidden></div>
 <aside class="gaveta" id="gaveta" aria-label="Menu" hidden>
   <p class="gaveta-tit">Sete Rosas</p>
-  <a href="#topo">Início</a>
+  <a href="#comprar">Comprar um terço</a>
+  <a href="#t-pv">Como funcionam as pré-vendas</a>
   <a href="#quem-somos">Quem somos</a>
-  <a href="#t-fatima">Porquê o Santo Terço</a>
+  <a href="#t-perguntas">Perguntas</a>
   <a href="#t-rezar">Como rezar o terço</a>
-  <a href="#prevenda">Pré-venda</a>
-  <a href="#t-escolher">Reservar</a>
-  <a href="#t-pedidos">Pedidos personalizados</a>
+  <a href="#t-pedidos">Pedidos para grupos</a>
   <a href="#ebook">E-book «Vamos Conhecer Jesus»</a>
-  <a href="#opinioes" id="menuOps" hidden>O que dizem as famílias</a>
   <p class="gaveta-motto">Ad Iesum per Mariam</p>
 </aside>
-<a class="flutuante" href="#t-escolher">Reservar o meu</a>
+
 <div class="wrap">
-  <header id="topo">
-    <img class="hero" src="__LOGO__" alt="Sete meninas de joelhos, com o terço na mão, diante de Nossa Senhora de Fátima, numa coroa de rosas">
-    <h1 class="sr">Sete Rosas</h1>
-    <p class="motto">Ad Iesum per Mariam</p>
-    <p class="missao">Queremos que todas as famílias rezem o terço, pelas mãos das crianças.</p>
-    <p class="lead">As sete rosas são sete irmãs: <b>Sofia, Inês, Helena, Maria do Mar, Luzinha, Benedita e Assunção</b>, a mais nova. Fazem à mão terços coloridos, com contas resistentes e cordel forte, para aguentar até as mãos mais pequenas. Cada terço leva uma pagela de como rezar o terço.</p>
+  <header class="topo" id="topo">
+    <img class="foto" src="img/fotos/terco-6088.jpg" alt="Terço arco-íris feito à mão, com contas de várias cores e cruz de madeira" width="720" height="960">
+    <h1>Terços feitos à mão por sete irmãs</h1>
+    <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
+    <div class="selos"><span>Portes incluídos</span><span>Chega em até 5 dias úteis</span><span>Pagas com MB WAY</span></div>
   </header>
 
-  <section class="pv" id="prevenda" aria-labelledby="t-pv">
+  <section class="loja" id="comprar" aria-labelledby="t-comprar">
     <div class="head">
-      <p class="kicker">Primeira pré-venda</p>
-      <h2 id="t-pv">Só 20 terços e 30 dezenas</h2>
+      <p class="kicker" id="lojaKicker">Pré-venda aberta</p>
+      <h2 id="t-comprar">Escolhe o teu terço</h2>
+      <p class="resta" id="resta">&nbsp;</p>
+      <div class="barra" aria-hidden="true"><i id="barra" style="width:100%"></i></div>
     </div>
-    <p class="prose">Cada peça é feita à mão, uma a uma, por sete irmãs. Por isso fazemos poucas. Nesta primeira pré-venda há 20 terços e 30 dezenas, ao preço especial de quem chega primeiro. Quando acabarem, a pré-venda fecha.</p>
-    <div class="pv-sete">
-      <p class="kicker">Edição numerada · só 7</p>
-      <h3>Terço Sete Irmãs</h3>
-      <p>Cada dezena feita por uma irmã diferente, numerado de 1 a 7, com o nome da criança em contas de letras, numa caixinha com uma carta escrita à mão pelas sete.</p>
-      <div class="pv-preco"><b>40 €</b></div>
-      <div class="pv-barra" aria-hidden="true"><i id="barSete" style="width:100%"></i></div>
-      <p class="pv-resta" id="restaSete">Restam 7 de 7</p>
-    </div>
-    <div class="pv-grid">
-      <div class="pv-item t">
-        <h3>Terços</h3>
-        <div class="pv-linha"><span>Terço</span><span class="pv-preco"><b>12 €</b><span>depois 20 €</span></span></div>
-        <div class="pv-linha"><span>Terço compacto</span><span class="pv-preco"><b>9 €</b><span>depois 17 €</span></span></div>
-        <div class="pv-barra" aria-hidden="true"><i id="barTerco" style="width:100%"></i></div>
-        <p class="pv-resta" id="restaTerco">Restam 20 de 20 terços</p>
+    <p class="hint">Cada terço é único. O que vês na fotografia é o que recebes.</p>
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por cor"></div>
+    <div class="pecas" id="pecas"></div>
+    <p class="vazio" id="vazio" hidden></p>
+
+    <p class="erro" id="erro" role="alert" hidden></p>
+    <button type="button" class="btn cheio" id="comprarBt" disabled>Toca no terço que queres</button>
+    <p class="pagas" id="pagas">Pagas já, por MB WAY. Guardamos o teu terço durante 30 minutos enquanto pagas.</p>
+
+    <form class="espera" id="espera" hidden novalidate>
+      <h3 id="esperaTit">Lista de espera</h3>
+      <p class="hint" id="esperaTxt">Fazemos os terços pedidos na lista de espera para a próxima pré-venda, e avisamos-te por email no dia em que abrir. Quem comprar primeiro leva-o, por isso fica atenta.</p>
+      <div class="chips" id="eCores" role="group" aria-label="A cor que queres"></div>
+      <div class="row">
+        <div class="field"><label for="eNome">Nome</label><input id="eNome" autocomplete="name"></div>
+        <div class="field"><label for="eEmail">Email</label><input id="eEmail" type="email" autocomplete="email"></div>
       </div>
-      <div class="pv-item d">
-        <h3>Dezenas</h3>
-        <div class="pv-linha"><span>Pulseira</span><span class="pv-preco"><b>7 €</b><span>depois 12 €</span></span></div>
-        <div class="pv-linha"><span>Porta-chaves</span><span class="pv-preco"><b>7 €</b><span>depois 12 €</span></span></div>
-        <div class="pv-barra" aria-hidden="true"><i id="barDezena" style="width:100%"></i></div>
-        <p class="pv-resta" id="restaDezena">Restam 30 de 30 dezenas</p>
-      </div>
-    </div>
-    <p class="prazo-pv">Escolhes o modelo, com portes incluídos. Fazemos tudo à mão na semana a seguir ao fecho da pré-venda, e chega a tua casa até 7 dias depois de fechar.</p>
-    <a class="btn" href="#t-escolher" id="pvBt">Reservar o meu</a>
+      <p class="erro" id="eErro" role="alert" hidden></p>
+      <p class="ok" id="eOk" hidden></p>
+      <button class="btn cheio" type="submit" id="eBt">Avisem-me da próxima</button>
+    </form>
   </section>
 
-  <section id="quem-somos" aria-labelledby="t-quem">
+  <section class="contas" aria-labelledby="t-contas">
+    <div class="head">
+      <p class="kicker">A inovação dos nossos terços</p>
+      <h2 id="t-contas">Nunca perdes a conta das Ave-Marias</h2>
+    </div>
+    <div class="arrasto" aria-hidden="true"><div class="beads grande" id="arrasto"></div></div>
+    <p class="prose">Em cada Ave-Maria, arrastas uma conta com os dedos, e ela fica fixa onde a deixaste. Se a reza for interrompida, se o terço cair ao chão ou se a criança adormecer a meio, as contas mostram em que Ave-Maria ias.</p>
+    <p class="hint">Na imagem: quatro contas já arrastadas, quatro Ave-Marias rezadas.</p>
+  </section>
+
+  <section aria-labelledby="t-pv">
+    <div class="head">
+      <p class="kicker">Poucos, e por pré-venda</p>
+      <h2 id="t-pv">Como funcionam as pré-vendas</h2>
+    </div>
+    <ol class="passos">
+      <li><span class="n">1</span><div><b>Fazemos poucos</b><p>Somos sete irmãs e fazemos cada terço à mão, nos nossos tempos livres. Não há fábrica, por isso há sempre poucos.</p></div></li>
+      <li><span class="n">2</span><div><b>Abrimos em pré-venda</b><p>Avisamos no Instagram e por email a quem está na lista de espera. Os terços já estão feitos: enviamos em 24 horas úteis e chegam em até 5 dias úteis.</p></div></li>
+      <li><span class="n">3</span><div><b>Quando esgota, fecha</b><p>Se a cor que queres esgotou, põe-te na lista de espera. Fazemos os terços pedidos para a pré-venda seguinte.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="mao" id="quem-somos" aria-labelledby="t-quem">
     <div class="head">
       <p class="kicker">Quem somos</p>
       <h2 id="t-quem">Sete irmãs e um terço por dia</h2>
     </div>
     <div class="prose">
-      <p>Somos sete irmãs: a Sofia, a Inês, a Helena, a Maria do Mar, a Luzinha, a Benedita e a Assunção, a mais nova. Em nossa casa reza-se o terço todos os dias, e aos domingos vamos à Missa tradicional, em latim.</p>
-      <p>Os terços que encontrávamos eram de adultos: escuros, compridos e fáceis de partir. Por isso começámos a fazer os nossos, com contas coloridas e cordel forte, à medida das mãos pequenas.</p>
-      <p>Fazemos cada terço à mão, juntas, com a nossa mãe, e cada um leva a pagela de como rezar o terço. Em Fátima, Nossa Senhora pediu a três crianças que rezassem o terço todos os dias. É isso que queremos ajudar todas as famílias a fazer.</p>
-    </div>
-  </section>
-
-  <section class="mao" aria-labelledby="t-mao">
-    <div class="head">
-      <p class="kicker">Feito à mão, por mãos pequenas</p>
-      <h2 id="t-mao">Nenhum é perfeito. Todos são feitos com amor.</h2>
-    </div>
-    <div class="prose">
-      <p>Os nossos terços são feitos por crianças. Às vezes um nó fica mais gordo, uma conta fica mais torta, o cordel sai um bocadinho mais comprido de um lado. Não o escondemos: é a marca de quem os fez.</p>
-      <p>Fazemo-los juntas, com tempo e com cuidado, e cada um passa pelas mãos de uma de nós. Nenhum sai exatamente igual a outro. Por isso fazemos poucos, e por isso cada um vale tanto para nós.</p>
+      <p>Somos a Sofia, a Inês, a Helena, a Maria do Mar, a Luzinha, a Benedita e a Assunção, a mais nova. Em nossa casa reza-se o terço todos os dias.</p>
+      <p>Os terços que encontrávamos eram de adultos: escuros, compridos e fáceis de partir. Por isso começámos a fazer os nossos, com contas coloridas e cordel forte, juntas, com a nossa mãe.</p>
+      <p>Às vezes um nó fica mais gordo ou uma conta mais torta. Não o escondemos: é a marca de quem os fez. Nenhum sai igual a outro.</p>
     </div>
     <div class="galeria" role="list" aria-label="Fotografias dos nossos terços">
       <img role="listitem" src="img/fotos/terco-6088.jpg" alt="Terço arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960">
@@ -299,9 +287,38 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <img role="listitem" src="img/fotos/terco-6087.jpg" alt="Terço em tons de laranja e castanho" loading="lazy" width="720" height="960">
       <img role="listitem" src="img/fotos/terco-6001.jpg" alt="Mãos de criança a enfiar as contas no cordel" loading="lazy" width="720" height="960">
       <img role="listitem" src="img/fotos/terco-5999.jpg" alt="Caixa com as contas coloridas que usamos" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-6091.jpg" alt="Terços e dezenas dentro de saquinhos de organza" loading="lazy" width="720" height="960">
     </div>
-    <p class="hint">Desliza para ver mais.</p>
+  </section>
+
+  <section aria-labelledby="t-recebes">
+    <div class="head">
+      <p class="kicker">Em tua casa</p>
+      <h2 id="t-recebes">O que recebes</h2>
+    </div>
+    <ul class="recebes">
+      <li>O terço que escolheste na fotografia, feito à mão, com cinco dezenas e a cruz</li>
+      <li>A pagela de como rezar o terço, com os mistérios e as orações</li>
+      <li>Envio por CTT incluído no preço, em até 5 dias úteis</li>
+    </ul>
+  </section>
+
+  <section id="opinioes" hidden aria-labelledby="t-op">
+    <div class="head">
+      <p class="kicker">As opiniões</p>
+      <h2 id="t-op">O que dizem as famílias</h2>
+    </div>
+    <div class="ops" id="opsList"></div>
+  </section>
+
+  <section aria-labelledby="t-perguntas">
+    <div class="head"><h2 id="t-perguntas">Perguntas</h2></div>
+    <div class="perguntas">
+      <details><summary>Quando chega?</summary><p>Os terços da pré-venda já estão feitos. Enviamos por CTT em 24 horas úteis e chegam em até 5 dias úteis. Os portes estão incluídos.</p></details>
+      <details><summary>Como pago?</summary><p>No momento da compra, por MB WAY, numa página de pagamento segura. Enquanto pagas, guardamos o teu terço durante 30 minutos. Se não pagares nesse tempo, volta a ficar disponível para outra família.</p></details>
+      <details><summary>A cor que quero esgotou. E agora?</summary><p>Toca na cor e põe-te na lista de espera, aqui em cima. Fazemos os terços pedidos para a próxima pré-venda e avisamos-te por email quando abrir. Quem comprar primeiro leva-o, por isso fica atenta.</p></details>
+      <details><summary>Os terços são benzidos?</summary><p>Não. Podes pedir ao teu pároco que o benza.</p></details>
+      <details><summary>Querem muitos, para um grupo ou uma festa?</summary><p>Para a catequese, um batizado ou uma primeira comunhão, <a href="#t-pedidos">envia-nos uma mensagem</a> e dizemos-te o que conseguimos fazer e em que prazo.</p></details>
+    </div>
   </section>
 
   <section aria-labelledby="t-fatima">
@@ -320,31 +337,6 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
   <section class="paz" aria-label="A nossa esperança">
     <p class="ornament">✠</p>
     <p class="paz-frase">Um terço de cada vez,<br>até à paz no mundo.</p>
-  </section>
-
-  <section aria-labelledby="t-dezena">
-    <div class="head">
-      <p class="kicker">Dezena ou terço</p>
-      <h2 id="t-dezena">Os mais pequenos começam por uma dezena</h2>
-    </div>
-    <p class="prose">O terço tem cinco dezenas. Cada dezena é um Pai-Nosso, dez Ave-Marias e um Glória. Para uma criança pequena, o terço inteiro é comprido. Uma dezena por dia é o primeiro passo, e o terço vem com o tempo.</p>
-    <div class="compare">
-      <div class="tile dezena">
-        <h3>Dezena</h3>
-        <div class="beads" id="demoDezena" aria-hidden="true"></div>
-        <p class="count">1 Pai-Nosso e 10 Ave-Marias</p>
-        <p>Em pulseira, para trazer no pulso, ou em porta-chaves, com uma argola para andar com as chaves.</p>
-      </div>
-      <div class="tile terco">
-        <h3>Terço</h3>
-        <div class="beads tiny" id="demoTerco" aria-hidden="true"></div>
-        <p class="count">5 dezenas, com a cruz</p>
-        <p>Para quem já reza o terço inteiro, sozinho ou em família. Também há o compacto, mais pequeno, para o bolso ou a mala.</p>
-      </div>
-    </div>
-    <p class="prose muted">No fim de cada dezena, reza-se a oração que Nossa Senhora ensinou aos pastorinhos em julho de 1917:</p>
-    <blockquote class="small" lang="la">O mi Iesu, dimitte nobis debita nostra, libera nos ab igne inferni, conduc in caelum omnes animas, praesertim illas quae maxime indigent misericordia tua.</blockquote>
-    <p class="prose muted traducao">(Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o Céu, principalmente as que mais precisarem.)</p>
   </section>
 
   <section aria-labelledby="t-rezar">
@@ -406,279 +398,199 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <a class="btn" id="ebookBt" href="#ebook" aria-disabled="true">Disponível em breve</a>
   </section>
 
-  <section aria-labelledby="t-como">
-    <div class="head">
-      <p class="ornament">✠ ✠ ✠</p>
-      <h2 id="t-como">Como funciona</h2>
-    </div>
-    <ol class="steps">
-      <li><span class="n">1</span><b>Reservas</b><p>O terço, o terço compacto, a dezena em pulseira ou em porta-chaves, num dos nossos quatro modelos de cores, ao preço da pré-venda.</p></li>
-      <li><span class="n">2</span><b>Pagas</b><p>Recebes a confirmação por email, com a pagela de como rezar o terço, e uma mensagem com os dados para pagares por MB WAY. Portes incluídos.</p><p class="prazo"><b>Pré-venda:</b> chega até 7 dias depois de a pré-venda fechar.</p></li>
-      <li><span class="n">3</span><b>Rezam juntos</b><p>Chega com a pagela de como rezar o terço, pronto para a primeira dezena em família.</p></li>
-    </ol>
-  </section>
-
-  <section id="opinioes" hidden aria-labelledby="t-op">
-    <div class="head">
-      <p class="kicker">As opiniões</p>
-      <h2 id="t-op">O que dizem as famílias</h2>
-    </div>
-    <div class="ops" id="opsList"></div>
-  </section>
-
-  <section aria-labelledby="t-escolher">
-    <div class="head">
-      <p class="kicker">Pré-venda</p>
-      <h2 id="t-escolher">Reserva o teu terço</h2>
-    </div>
-    <div class="card">
-      <div class="group">
-        <span class="legend">O que queres</span>
-        <div class="choice" id="optModelo"></div>
-      </div>
-      <div class="group">
-        <span class="legend">Modelo de cores</span>
-        <p class="hint" id="restaEscolha" style="text-align:center;margin:0"></p>
-        <div class="choice" id="optCores"></div>
-        <p class="hint" style="text-align:center;margin:0">As cores vão em tons. As contas não são sempre iguais, por isso cada terço sai um bocadinho diferente do desenho.</p>
-      </div>
-
-      <div class="field" id="nomeBox" hidden style="text-align:left">
-        <label for="nomeCrianca">O nome da criança <span class="hint">(vai em contas de letras, até 12 letras)</span></label>
-        <input id="nomeCrianca" maxlength="12" autocomplete="off" placeholder="Ex.: Francisco">
-      </div>
-
-      <div class="preview"><div class="beads big" id="preview" aria-label="Como fica uma dezena"></div></div>
-
-      <div id="custom" class="group" hidden>
-        <div class="group">
-          <span class="legend">Cor das contas</span>
-          <div class="swatches" id="sw-contas" role="group" aria-label="Cor das contas"></div>
-        </div>
-        <div class="group">
-          <span class="legend">Cor do cordel</span>
-          <div class="swatches" id="sw-cordel" role="group" aria-label="Cor do cordel"></div>
-        </div>
-      </div>
-
-      <div class="buy">
-        <div class="qty">
-          <button type="button" id="menos" aria-label="Menos um">−</button>
-          <output id="qtd">1</output>
-          <button type="button" id="mais" aria-label="Mais um">+</button>
-        </div>
-        <button type="button" class="btn" id="add">Juntar à encomenda</button>
-      </div>
-    </div>
-  </section>
-
   <section id="pedidos" aria-labelledby="t-pedidos">
     <div class="head">
-      <p class="kicker">Pedidos personalizados</p>
-      <h2 id="t-pedidos">Precisas de algo diferente?</h2>
+      <p class="kicker">Para grupos</p>
+      <h2 id="t-pedidos">Muitos terços, para um grupo?</h2>
     </div>
-    <p class="prose">Terços em quantidade para um casamento, um batizado, uma primeira comunhão ou um grupo da catequese. Cores à tua medida. Um modelo que está esgotado. Envia-nos a tua mensagem e dizemos-te se é possível e quais são os prazos.</p>
+    <p class="prose">Terços em quantidade para um casamento, um batizado, uma primeira comunhão ou um grupo da catequese. Envia-nos a tua mensagem e dizemos-te se é possível e quais são os prazos.</p>
     <form class="card" id="pform" novalidate>
       <div class="row">
         <div class="field"><label for="pnome">Nome</label><input id="pnome" autocomplete="name"></div>
         <div class="field"><label for="pemail">Email</label><input id="pemail" type="email" autocomplete="email"></div>
       </div>
       <div class="field"><label for="ptel">Telemóvel <span class="hint">(opcional)</span></label><input id="ptel" type="tel" autocomplete="tel"></div>
-      <div class="field"><label for="pmsg">A tua mensagem</label><textarea id="pmsg" rows="4" placeholder="Ex.: queria 100 dezenas em branco e azul para o casamento da minha filha, em junho."></textarea></div>
+      <div class="field"><label for="pmsg">A tua mensagem</label><textarea id="pmsg" rows="4" placeholder="Ex.: queria 30 terços em branco e azul para a catequese, em junho."></textarea></div>
       <p class="hint" id="perro" role="alert" hidden></p>
       <p class="pok" id="pok" hidden>Recebemos a tua mensagem. Respondemos-te por email com o que é possível e os prazos.</p>
       <div class="actions"><button class="btn" type="submit">Enviar a mensagem</button></div>
     </form>
   </section>
 
-  <section aria-labelledby="t-encomenda">
-    <h2 id="t-encomenda">A tua encomenda</h2>
-    <div class="card">
-      <div class="items" id="items"></div>
-      <div class="field" style="text-align:left">
-        <label for="entrega">Entrega</label>
-        <select id="entrega">
-          <option value="ctt">Envio por CTT</option>
-        </select>
-      </div>
-      <div class="total"><span>Total</span><span id="total">0,00 €</span></div>
-      <p class="hint" style="text-align:right">Portes incluídos.</p>
-    </div>
-  </section>
-
-  <section aria-labelledby="t-dados">
-    <h2 id="t-dados">Os teus dados</h2>
-    <form class="card" id="form" novalidate>
-      <div class="row">
-        <div class="field"><label for="nome">Nome</label><input id="nome" autocomplete="name" required></div>
-        <div class="field"><label for="tel">Telemóvel</label><input id="tel" type="tel" autocomplete="tel" required></div>
-      </div>
-      <div class="field"><label for="email">Email <span class="hint">(para receberes a confirmação)</span></label><input id="email" type="email" autocomplete="email" required></div>
-      <div class="field" id="moradaBox"><label for="morada">Morada de envio</label><textarea id="morada" rows="2" autocomplete="street-address"></textarea></div>
-      <label class="check" for="querNif"><input type="checkbox" id="querNif"> Quero fatura com NIF</label>
-      <div class="row" id="nifBox" hidden>
-        <div class="field"><label for="nif">NIF</label><input id="nif" inputmode="numeric" maxlength="9" autocomplete="off"></div>
-        <div class="field"><label for="nomeFiscal">Nome para a fatura <span class="hint">(pessoa ou empresa)</span></label><input id="nomeFiscal" autocomplete="organization"></div>
-      </div>
-      <p class="hint">Todas as encomendas levam fatura. Sem NIF, a fatura sai em nome de consumidor final.</p>
-      <div class="field"><label for="obs">Alguma nota? <span class="hint">(é para oferta, para um batizado, uma primeira comunhão...)</span></label><textarea id="obs" rows="2"></textarea></div>
-      <p class="hint" id="erro" role="alert" hidden></p>
-      <div class="actions"><button class="btn" type="submit">Reservar na pré-venda</button></div>
-    </form>
-  </section>
-
-  <section id="fim" hidden aria-labelledby="t-fim">
-    <h2 id="t-fim">O teu lugar na pré-venda está guardado</h2>
-    <div class="card">
-      <p class="fim-num" id="fimNum"></p>
-      <p id="fimEmail"></p>
-      <div class="pay">
-        <p>Vamos enviar-te uma mensagem para o <strong id="fimTel"></strong> com os dados para pagares <strong id="valor"></strong> por MB WAY.</p>
-        <p class="hint" id="fimPrazo"></p>
-      </div>
-    </div>
-  </section>
-
   <footer>Rezai o terço todos os dias.</footer>
 </div>
 
+<div class="fundo" id="fundo"><div class="fundo-in">
+  <div class="fundo-txt"><b id="fundoPreco">20 € · portes incluídos</b><span id="fundoResta"></span></div>
+  <button type="button" class="btn" id="fundoBt">Escolher o meu</button>
+</div></div>
+
+<div class="obrigada" id="obrigada" hidden role="dialog" aria-modal="true" aria-labelledby="t-obg">
+  <div class="card">
+    <p class="ornament">✠</p>
+    <h2 id="t-obg">Obrigada!</h2>
+    <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e a pagela de como rezar o terço.</p>
+    <button type="button" class="btn" id="obgBt">Fechar</button>
+  </div>
+</div>
+
 <script>
-// Enquanto for false, a loja mostra "em breve" e não aceita encomendas (os pedidos personalizados continuam abertos)
-const ABERTAS=true;
 const API="https://script.google.com/macros/s/AKfycbzDHMQaDLvuKFeFQKKcO9V5Hv6wFDiDo6OFAEM8Lc2cZCOvasNbtkcBbx-hNLXzr__Peg/exec";
-// Os cinco formatos da loja; cada um pertence a um grupo, e é o grupo que tem o limite da pré-venda
-const MODELOS={sete:"Terço Sete Irmãs",terco:"Terço",compacto:"Terço compacto",pulseira:"Dezena pulseira",chaves:"Dezena porta-chaves"};
-const GRUPO={sete:"Sete Irmãs",terco:"Terços",compacto:"Terços",pulseira:"Dezenas",chaves:"Dezenas"};
-const FORMATOS_LOJA=[
-  {id:"sete",nome:"Terço Sete Irmãs",desc:"Edição numerada de 7, com o nome da criança"},
-  {id:"terco",nome:"Terço",desc:"Para rezar o terço em família"},
-  {id:"compacto",nome:"Terço compacto",desc:"Mais pequeno, para o bolso ou a mala"},
-  {id:"pulseira",nome:"Dezena pulseira",desc:"Uma dezena sempre no pulso"},
-  {id:"chaves",nome:"Dezena porta-chaves",desc:"Com argola, para andar com as chaves"}];
-// Preços da primeira pré-venda; o servidor usa os mesmos e é ele que conta
-const PRECOS={sete:{modelo:40},terco:{modelo:12},compacto:{modelo:9},pulseira:{modelo:7},chaves:{modelo:7}};
-const DEPOIS={sete:null,terco:20,compacto:17,pulseira:12,chaves:12};
-// Quantos ainda há em cada grupo (vem da folha); antes de chegar, mostra os limites
-let pv={limite:{"Terços":20,"Dezenas":30,"Sete Irmãs":7},restam:{"Terços":20,"Dezenas":30,"Sete Irmãs":7}};
-const PALAVRA={"Terços":["terço","terços"],"Dezenas":["dezena","dezenas"],"Sete Irmãs":["terço Sete Irmãs","terços Sete Irmãs"]};
-const ARCO=["#f2b8c6","#f7cfa8","#f3df98","#bcd9b0","#b6cfee","#cfc0ea"];
-const PEROLA="#fbf6ec";
-const COLECAO=[
-  {id:"lisieux",nome:"Rosa de Lisieux",desc:"Rosa e branco, as rosas de Santa Teresinha",ave:["#f2b8c6"],pater:PEROLA},
-  {id:"manto",nome:"Manto de Maria",desc:"Azul e branco, as cores de Nossa Senhora",ave:["#b6cfee"],pater:PEROLA},
-  {id:"carmelo",nome:"Carmelo",desc:"Creme e castanho, o hábito das carmelitas",ave:["#efe3cc"],pater:"#b9987a"},
-  {id:"arco",nome:"Arco-íris",desc:"Uma cor em cada conta, como o arco que Deus pôs nas nuvens em sinal da Sua aliança (Génesis 9,13)",ave:ARCO,pater:PEROLA},
-];
-const CONTAS=[["Rosa","#f2b8c6"],["Pêssego","#f7cfa8"],["Amarelo","#f3df98"],["Verde","#bcd9b0"],["Azul","#b6cfee"],["Lilás","#cfc0ea"],["Branco pérola","#fbf6ec"],["Dourado","#dcc28f"]];
-const CORDEIS=[["Branco","#f4efe6"],["Rosa","#e9a9b8"],["Azul","#9fbde3"],["Dourado","#c9a668"],["Castanho","#9a7a5c"]];
-let restam=null, modelo="terco", cores="lisieux", contas=CONTAS[4], cordel=CORDEIS[0], qtd=1, cesto=[];
+const PRECO=20;
+const PEROLA="#fbf6ec", ARCO=["#f2b8c6","#f7cfa8","#f3df98","#bcd9b0","#b6cfee","#cfc0ea"];
+// As quatro cores, com o nome que têm na folha
+const CORES=[
+  {id:"Rosa de Lisieux",pt:"#f2b8c6"},
+  {id:"Manto de Maria",pt:"#b6cfee"},
+  {id:"Carmelo",pt:"#c9b08f"},
+  {id:"Arco-íris",pt:"conic-gradient(#f2b8c6,#f7cfa8,#f3df98,#bcd9b0,#b6cfee,#cfc0ea,#f2b8c6)"}];
+// O que vem do servidor: se a pré-venda está aberta e os terços que há, cada um com a sua fotografia
+let loja={aberta:true,proxima:"",pecas:null,limite:0};
+let filtro=null, sel=[], corEspera=null;
 const $=id=>document.getElementById(id);
-const eur=n=>n.toFixed(2).replace(".",",")+" €";
+const eur=n=>(Number.isInteger(n)?n:n.toFixed(2).replace(".",","))+" €";
+const daCor=c=>(loja.pecas||[]).filter(p=>p.cor===c).length;
+const totalPecas=()=>loja.pecas?loja.pecas.length:null;
 
-function dezena(el,aves,pat,cord,limpar=true){
-  if(limpar)el.innerHTML="";
-  const span=(cls,c)=>{const d=document.createElement("span");d.className=cls;d.style.background=c;return d};
-  el.append(span("bead pater",pat),span("cord",cord));
-  for(let i=0;i<10;i++)el.append(span("bead",aves[i%aves.length]),span("cord",cord));
-  el.append(span("bead pater",pat));
+function chip(el,c,on,txt,click){
+  const b=document.createElement("button");b.type="button";b.className="chip"+(on?" on":"");b.setAttribute("aria-pressed",on);
+  if(c){const d=document.createElement("span");d.className="pt";d.style.background=c.pt;b.append(d)}
+  b.append(txt[0]);if(txt[1]){const s=document.createElement("small");s.textContent=txt[1];b.append(s)}
+  b.onclick=click;el.appendChild(b);
 }
-function escolhas(el,opts,get,set){
-  el.innerHTML="";
-  opts.forEach(o=>{const b=document.createElement("button");b.type="button";b.className="opt"+(o.wide?" wide":"");
-    b.setAttribute("aria-pressed",get()===o.id);
-    b.innerHTML=`${o.ave?'<span class="beads"></span>':""}<span class="name">${o.nome}</span><span class="desc">${o.desc}</span>${o.soon?'<span class="price">Brevemente</span>':o.preco!=null?`<span class="price">${eur(o.preco)}</span>${DEPOIS[modelo]?`<span class="pv-antes">depois ${eur(DEPOIS[modelo])}</span>`:'<span class="pv-antes">edição de 7</span>'}`:""}`;
-    if(o.soon){b.disabled=true;b.setAttribute("aria-disabled","true");}
-    if(o.ave)dezena(b.querySelector(".beads"),o.ave,o.pater,"#e6d9c3");
-    b.onclick=()=>{set(o.id);render()};el.appendChild(b)});
+function desenhar(){
+  const ch=$("chips");ch.innerHTML="";
+  if(loja.aberta&&loja.pecas&&loja.pecas.length){
+    chip(ch,null,!filtro,["Todos",String(totalPecas())],()=>{filtro=null;atualizar()});
+    CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[c.id,n?String(n):"esgotado"],()=>{filtro=c.id;corEspera=c.id;atualizar()})});
+  }
+  const box=$("pecas");box.innerHTML="";
+  const lista=(loja.aberta&&loja.pecas||[]).filter(p=>!filtro||p.cor===filtro);
+  lista.forEach(p=>{
+    const on=sel.includes(p.id);
+    const b=document.createElement("button");b.type="button";b.className="peca"+(on?" on":"");b.setAttribute("aria-pressed",on);
+    b.innerHTML='<img alt="" loading="lazy"><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
+    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+p.cor+", n.º "+p.id;
+    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent="n.º "+p.id+" · 20 €";
+    b.onclick=()=>{sel=on?sel.filter(x=>x!==p.id):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
+    const w=document.createElement("div");w.style.position="relative";w.append(b);
+    const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço n.º "+p.id);
+    l.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+    l.onclick=()=>verGrande(p);w.append(l);box.appendChild(w);
+  });
+  const v=$("vazio");
+  v.hidden=!(loja.aberta&&loja.pecas&&!lista.length);
+  v.textContent=filtro?"Os terços "+filtro+" esgotaram. Põe-te na lista de espera aqui em baixo.":"Esgotou. Obrigada a todas as famílias!";
+  const ec=$("eCores");ec.innerHTML="";
+  CORES.forEach(c=>chip(ec,c,corEspera===c.id,[c.id],()=>{corEspera=c.id;atualizar()}));
 }
-function swatches(el,lista,get,set){
-  el.innerHTML="";
-  lista.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="sw";b.style.background=c[1];
-    b.title=c[0];b.setAttribute("aria-label",c[0]);b.setAttribute("aria-pressed",get()===c);
-    b.onclick=()=>{set(c);render()};el.appendChild(b)});
+function verGrande(p){
+  const d=document.createElement("div");d.className="grande-foto";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Terço "+p.cor+", n.º "+p.id);
+  d.innerHTML='<img alt=""><div class="acoes"><button type="button" class="btn">Quero este</button><button type="button" class="btn ghost">Fechar</button></div>';
+  d.querySelector("img").src=p.foto.replace(/=w\d+$/,"=w1600");d.querySelector("img").alt="Terço "+p.cor+", n.º "+p.id;
+  const fechar=()=>d.remove();
+  const [quero,fch]=d.querySelectorAll("button");
+  quero.onclick=()=>{if(!sel.includes(p.id))sel=[...sel,p.id].slice(-6);fechar();atualizar()};fch.onclick=fechar;
+  d.onclick=e=>{if(e.target===d)fechar()};document.body.append(d);fch.focus();
 }
-// Quantos deste formato ainda se podem juntar, descontando o que já está no cesto
-function livres(m){return Math.max(0,(pv.restam[GRUPO[m]]||0)-cesto.filter(it=>GRUPO[it.id]===GRUPO[m]).reduce((a,it)=>a+it.q,0))}
-function render(){
-  const livre=livres(modelo);
-  $("add").disabled=!ABERTAS||livre===0;
-  const g=GRUPO[modelo],pal=PALAVRA[g];
-  $("add").textContent=!ABERTAS?"Encomendas em breve":livre===0?(pv.restam[g]===0?"Esgotado":"Já tens todos no cesto"):"Reservar";
-  $("restaEscolha").textContent=pv.restam[g]===0?"Os "+pal[1]+" da pré-venda esgotaram."
-    :pv.restam[g]===1?"Só resta 1 "+pal[0]+" nesta pré-venda.":"Restam "+pv.restam[g]+" de "+pv.limite[g]+" "+pal[1]+" nesta pré-venda.";
-  $("nomeBox").hidden=modelo!=="sete";
-  qtd=Math.max(1,Math.min(qtd,livre||1));$("qtd").textContent=qtd;
-  escolhas($("optModelo"),FORMATOS_LOJA,()=>modelo,v=>modelo=v);
-  escolhas($("optCores"),[...COLECAO.map(c=>({...c,preco:PRECOS[modelo].modelo}))],()=>cores,v=>cores=v);
-  $("custom").hidden=cores!=="custom";
-  $("preview").parentElement.hidden=cores!=="custom";
-  swatches($("sw-contas"),CONTAS,()=>contas,c=>contas=c);
-  swatches($("sw-cordel"),CORDEIS,()=>cordel,c=>cordel=c);
-  dezena($("preview"),[contas[1]],contas[1]===PEROLA?"#dcc28f":PEROLA,cordel[1]);
+function atualizar(){
+  const ids=(loja.pecas||[]).map(p=>p.id);sel=sel.filter(x=>ids.includes(x));
+  const t=totalPecas(), lim=loja.limite||t;
+  $("estado").textContent=loja.aberta?"Pré-venda aberta":"Pré-venda fechada";
+  $("estado").classList.toggle("fechada",!loja.aberta);
+  $("lojaKicker").textContent=loja.aberta?"Pré-venda aberta":"Pré-venda fechada";
+  if(!loja.aberta){
+    $("t-comprar").textContent="A próxima pré-venda abre em breve";
+    $("resta").textContent=loja.proxima?"Abre "+loja.proxima+".":"Escolhe a cor que queres e avisamos-te primeiro.";
+    $("barra").parentElement.hidden=true;
+  }else if(t!==null){
+    $("t-comprar").textContent="Escolhe o teu terço";
+    $("resta").textContent=t===0?"Esgotou":t===1?"Só resta 1 terço nesta pré-venda":"Restam "+t+" terços nesta pré-venda";
+    $("barra").parentElement.hidden=!lim;$("barra").style.width=(lim?t/lim*100:0)+"%";
+  }
+  desenhar();
+  const n=sel.length, pode=loja.aberta&&n>0;
+  $("comprarBt").hidden=!loja.aberta||t===0||(filtro&&!daCor(filtro));
+  $("pagas").hidden=$("comprarBt").hidden;
+  $("comprarBt").disabled=!pode;
+  $("comprarBt").textContent=pode?"Comprar "+(n>1?n+" terços":"este terço")+" · "+eur(n*PRECO):"Toca no terço que queres";
+  // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
+  const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
+  $("espera").hidden=!espera;
+  $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+filtro+" esgotou":"Lista de espera";
+  $("fundoResta").textContent=!loja.aberta?"Pré-venda fechada":t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
+  $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*PRECO):"Escolher o meu";
+  $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):"20 € · portes incluídos";
 }
-function cestoRender(){
-  const box=$("items");box.innerHTML="";
-  if(!cesto.length){box.innerHTML='<p class="empty">Ainda não reservaste nenhum terço.</p>'}
-  cesto.forEach((it,i)=>{const d=document.createElement("div");d.className="item";
-    d.innerHTML=`<div><b>${it.q} × ${it.nome}</b><small></small></div><div>${eur(it.q*it.preco)} <button type="button" aria-label="Tirar">tirar</button></div>`;
-    d.querySelector("small").textContent=it.det;
-    d.querySelector("button").onclick=()=>{cesto.splice(i,1);cestoRender();render()};box.appendChild(d)});
-  $("total").textContent=eur(total());
-  $("moradaBox").hidden=$("entrega").value!=="ctt";
-}
-function total(){return cesto.reduce((a,it)=>a+it.q*it.preco,0)}
+$("fundoBt").onclick=()=>{if(loja.aberta&&sel.length)comprar();else $("comprar").scrollIntoView({behavior:"smooth"})};
+$("comprarBt").onclick=comprar;
 
-$("menos").onclick=()=>{qtd=Math.max(1,qtd-1);$("qtd").textContent=qtd};
-$("mais").onclick=()=>{qtd=Math.min(Math.max(1,livres(modelo)),qtd+1);$("qtd").textContent=qtd};
-$("add").onclick=()=>{
-  const c=COLECAO.find(x=>x.id===cores);
-  if(!c||livres(modelo)<qtd)return;
-  const nomeC=$("nomeCrianca").value.trim();
-  if(modelo==="sete"&&!nomeC){$("nomeCrianca").focus();$("nomeCrianca").placeholder="Escreve aqui o nome";return}
-  cesto.push({id:modelo,modelo:c.nome+" · "+MODELOS[modelo],nome:MODELOS[modelo],det:c.nome+(modelo==="sete"?", com o nome "+nomeC:""),
-    nomeCrianca:modelo==="sete"?nomeC:"",preco:PRECOS[modelo].modelo,q:qtd});
-  if(modelo==="sete")$("nomeCrianca").value="";
-  qtd=1;$("qtd").textContent=1;cestoRender();render();
-};
-$("entrega").onchange=cestoRender;
-$("querNif").onchange=()=>{$("nifBox").hidden=!$("querNif").checked};
-// NIF português: 9 algarismos, o último é o dígito de controlo (módulo 11)
-function nifValido(n){
-  if(!/^[125689]\d{8}$/.test(n)&&!/^(45|70|71|72|74|75|77|79|90|91|98|99)\d{7}$/.test(n))return false;
-  let soma=0;for(let i=0;i<8;i++)soma+=+n[i]*(9-i);
-  const r=soma%11, d=r<2?0:11-r;return d===+n[8];
-}
-
-$("form").addEventListener("submit",async e=>{
-  e.preventDefault();const err=$("erro"), bt=e.target.querySelector('button[type="submit"]');
-  const falta=[];if(!cesto.length)falta.push("escolhe pelo menos um terço");
-  if(!$("nome").value.trim())falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("email").value.trim()))falta.push("um email válido");if(!$("tel").value.trim())falta.push("o telemóvel");
-  if($("entrega").value==="ctt"&&!$("morada").value.trim())falta.push("a morada");
-  if($("querNif").checked&&!nifValido($("nif").value.trim()))falta.push("um NIF válido, com 9 algarismos");
-  if(falta.length){err.textContent="Falta: "+falta.join(", ")+".";err.hidden=false;return}
-  err.hidden=true;bt.disabled=true;bt.textContent="A guardar o teu lugar…";
-  const pedido={nome:$("nome").value.trim(),email:$("email").value.trim(),tel:$("tel").value.trim(),
-    entrega:$("entrega").value==="ctt"?"CTT":"Em mão",morada:$("entrega").value==="ctt"?$("morada").value.trim():"",
-    nif:$("querNif").checked?$("nif").value.trim():"",nomeFiscal:$("querNif").checked?$("nomeFiscal").value.trim():"",
-    obs:$("obs").value.trim(),itens:cesto.map(it=>({modelo:it.modelo,formato:it.nome,det:it.det,q:it.q,preco:it.preco,nomeCrianca:it.nomeCrianca}))};
+// Comprar: o servidor guarda os terços 30 minutos e devolve a página de pagamento da Stripe
+async function comprar(){
+  if(!loja.aberta||!sel.length)return;
+  const bt=$("comprarBt"),err=$("erro");err.hidden=true;bt.disabled=true;bt.textContent="A guardar o teu terço…";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(pedido)});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({tipo:"checkout",pecas:sel,volta:location.origin+location.pathname})});
     const j=await r.json();
-    if(!j.ok&&j.erro==="esgotou"){pv=j.prevenda;contador();render();
-      err.textContent="Entretanto alguém reservou primeiro e já não há tantos como pediste. Vê quantos restam e ajusta o cesto.";err.hidden=false;return}
-    if(!j.ok)throw new Error(j.erro||"erro");
-    $("fimNum").textContent="Encomenda n.º "+j.numero+" registada.";
-    $("fimTel").textContent=pedido.tel;$("valor").textContent=eur(j.total);
-    $("fimEmail").textContent="Enviámos a confirmação para "+pedido.email+", com a pagela de como rezar o terço.";
-    $("fimPrazo").textContent="Fazemos tudo à mão na semana a seguir ao fecho da pré-venda: chega a tua casa até 7 dias depois de fechar.";
-    if(j.prevenda){pv=j.prevenda;contador();}
-    if(j.restam){restam=j.restam;}
-    cesto=[];cestoRender();render();e.target.reset();$("nifBox").hidden=true;
-    $("fim").hidden=false;$("fim").scrollIntoView({behavior:"smooth"});
-  }catch(x){
-    err.textContent="Não conseguimos registar a encomenda. Tenta outra vez daqui a um minuto.";err.hidden=false;
-  }finally{bt.disabled=false;bt.textContent="Reservar na pré-venda";}
+    if(j.ok&&j.url){location.href=j.url;return}
+    if(j.loja)loja=j.loja;
+    err.textContent=j.erro==="esgotou"?"Entretanto alguém foi mais rápido. Escolhe outro terço.":j.erro==="fechada"?"A pré-venda fechou entretanto.":"Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";
+    err.hidden=false;
+  }catch(x){err.textContent="Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";err.hidden=false}
+  atualizar();
+}
+
+$("espera").addEventListener("submit",async e=>{
+  e.preventDefault();const err=$("eErro"),bt=$("eBt");
+  const nome=$("eNome").value.trim(),email=$("eEmail").value.trim(),cor=corEspera;
+  const falta=[];if(!cor)falta.push("a cor");if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");
+  if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;return}
+  err.hidden=true;bt.disabled=true;bt.textContent="A guardar…";
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome,email})});
+    const j=await r.json();if(!j.ok)throw new Error("erro");
+    $("eOk").textContent="Ficaste na lista do "+cor+". Avisamos-te por email quando abrir a próxima pré-venda.";$("eOk").hidden=false;
+    $("eNome").value="";$("eEmail").value="";
+  }catch(x){err.textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto.";err.hidden=false}
+  finally{bt.disabled=false;bt.textContent="Avisem-me da próxima";}
 });
+
+// Volta do pagamento: ?pago=<sessão> confirma no servidor e agradece; ?cancelado=1 explica
+const qs=new URLSearchParams(location.search);
+if(qs.get("pago")){
+  $("obrigada").hidden=false;
+  fetch(API+"?confirmar="+encodeURIComponent(qs.get("pago"))).then(r=>r.json()).then(j=>{
+    if(j.ok&&j.numero)$("obgTxt").textContent="Recebemos o teu pagamento. A encomenda n.º "+j.numero+" sai em 24 horas úteis, e enviámos-te um email com a confirmação e a pagela de como rezar o terço.";
+    else if(j.ok)$("obgTxt").textContent="Assim que aprovares o pagamento na app MB WAY, recebes um email com a confirmação. O teu terço fica guardado entretanto.";
+  }).catch(()=>{});
+  history.replaceState(null,"",location.pathname);
+}else if(qs.get("cancelado")){
+  $("erro").textContent="O pagamento não chegou ao fim. Podes tentar outra vez enquanto o terço estiver livre.";$("erro").hidden=false;
+  history.replaceState(null,"",location.pathname+"#comprar");
+}
+$("obgBt").onclick=()=>{$("obrigada").hidden=true};
+
+// Estado da loja: aberta ou fechada, e os terços que há
+fetch(API).then(r=>r.json()).then(j=>{
+  if(!j.ok)return;
+  loja=j.loja||{aberta:true,pecas:[],limite:0};
+  atualizar();opinioes(j.opinioes||[]);
+}).catch(()=>{});
+
+// A ilustração das contas arrastadas: quatro de um lado, seis do outro
+(function(){const el=$("arrasto");const s=(k,c)=>{const d=document.createElement("span");d.className=k;if(c)d.style.background=c;return d};
+  el.append(s("bead pater",PEROLA));for(let i=0;i<4;i++)el.append(s("bead","#b6cfee"));
+  el.append(s("vao"));for(let i=0;i<6;i++)el.append(s("bead","#b6cfee"));el.append(s("bead pater",PEROLA))})();
+
+function opinioes(lista){
+  if(!lista.length)return;const box=$("opsList");box.innerHTML="";
+  lista.forEach(o=>{const d=document.createElement("div");d.className="op";
+    d.innerHTML='<span class="r"></span><p class="t"></p><span class="quem"></span>';
+    d.querySelector(".r").textContent="✿".repeat(o.rosas);d.querySelector(".r").setAttribute("aria-label",o.rosas+" rosas em 5");
+    d.querySelector(".t").textContent=o.texto;d.querySelector(".quem").textContent=o.nome+(o.data?" · "+o.data:"");box.appendChild(d)});
+  $("opinioes").hidden=false;
+}
 $("pform").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("perro"),bt=e.target.querySelector('button[type="submit"]');
   const nome=$("pnome").value.trim(),email=$("pemail").value.trim(),mensagem=$("pmsg").value.trim();
@@ -692,49 +604,13 @@ $("pform").addEventListener("submit",async e=>{
   }catch(x){err.textContent="Não conseguimos enviar. Tenta outra vez daqui a um minuto.";err.hidden=false}
   finally{bt.disabled=false;bt.textContent="Enviar a mensagem";}
 });
-fetch(API).then(r=>r.json()).then(j=>{if(j.ok){restam=j.restam;if(j.prevenda)pv=j.prevenda;contador();render();opinioes(j.opinioes||[]);}}).catch(()=>{});
-// O contador da pré-venda: o que resta de cada formato, na barra do topo, no cartão e no botão flutuante
-function contador(){
-  const rt=pv.restam["Terços"],rd=pv.restam["Dezenas"],lt=pv.limite["Terços"],ld=pv.limite["Dezenas"],rs=pv.restam["Sete Irmãs"],ls=pv.limite["Sete Irmãs"];
-  const linha=(n,l,el,bar,um,muitos)=>{$(bar).style.width=(n/l*100)+"%";$(el).textContent=n===0?"Esgotado":(n===1?"Só resta 1 "+um:"Restam "+n+" de "+l+" "+muitos);$(el).classList.toggle("fim",n===0)};
-  linha(rt,lt,"restaTerco","barTerco","terço","terços");
-  linha(rd,ld,"restaDezena","barDezena","dezena","dezenas");
-  linha(rs,ls,"restaSete","barSete","terço Sete Irmãs","");
-  if(rs>1)$("restaSete").textContent="Restam "+rs+" de "+ls;
-  const fim=rt===0&&rd===0;
-  $("avisoResta").textContent=fim?"Esgotou. Obrigada a todas as famílias!":"Restam "+rt+" de "+lt+" terços e "+rd+" de "+ld+" dezenas.";
-  const f=document.querySelector(".flutuante");
-  if(fim){f.hidden=true;$("pvBt").hidden=true;$("aviso").querySelector("a").hidden=true;
-    $("prevenda").querySelector(".prose").textContent="A primeira pré-venda esgotou. Obrigada! Segue-nos no Instagram, Sete Rosas, para saberes quando abre a próxima.";}
-  else{f.textContent="Reservar · restam "+(rt+rd);}
-}
-function opinioes(lista){
-  if(!lista.length)return;
-  const box=$("opsList");box.innerHTML="";
-  lista.forEach(o=>{const d=document.createElement("div");d.className="op";
-    d.innerHTML='<span class="r"></span><p class="t"></p><span class="quem"></span>';
-    d.querySelector(".r").textContent="✿".repeat(o.rosas);d.querySelector(".r").setAttribute("aria-label",o.rosas+" rosas em 5");
-    d.querySelector(".t").textContent=o.texto;d.querySelector(".quem").textContent=o.nome+(o.data?" · "+o.data:"");
-    box.appendChild(d)});
-  $("opinioes").hidden=false;$("menuOps").hidden=false;
-}
 
-// as duas ilustrações da secção "Dezena ou terço"
-dezena($("demoDezena"),ARCO,PEROLA,"#e6d9c3");
-const t=$("demoTerco");
-for(let i=0;i<5;i++){dezena(t,ARCO,PEROLA,"#e6d9c3",false);if(i<4){const g=document.createElement("span");g.className="gap";t.append(g)}}
+// A barra de baixo fica sempre à mão: com terços escolhidos, compra-se dali mesmo
 
-render();
-cestoRender();
-
-// menu lateral
 function menu(abrir){$("gaveta").hidden=!abrir;$("veu").hidden=!abrir;$("menuBt").setAttribute("aria-expanded",abrir);if(abrir)$("gaveta").querySelector("a").focus();}
 $("menuBt").onclick=()=>menu($("gaveta").hidden);
 $("veu").onclick=()=>menu(false);
 $("gaveta").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu(false)));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("gaveta").hidden){menu(false);$("menuBt").focus();}});
-if(!ABERTAS){
-  const f=document.querySelector(".flutuante");f.textContent="Encomendas em breve";f.href="#aviso";
-  const fb=$("form").querySelector('button[type="submit"]');fb.disabled=true;fb.textContent="Encomendas em breve";
-}
+atualizar();
 </script>

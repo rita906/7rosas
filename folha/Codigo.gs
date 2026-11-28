@@ -178,7 +178,11 @@ function doGet(e) {
     return t.evaluate().setTitle('Sete Rosas: a tua opinião')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  return json_({ ok: true, restam: lerStock_(), prevenda: prevenda_(), opinioes: opinioesPublicas_() });
+  if (p.confirmar) {
+    try { const r = tratarSessao_(String(p.confirmar)); return json_({ ok: true, pago: r.pago, numero: r.numero || null }); }
+    catch (err) { return json_({ ok: false, erro: String(err.message || err) }); }
+  }
+  return json_({ ok: true, restam: lerStock_(), prevenda: prevenda_(), loja: lojaEstado_(), opinioes: opinioesPublicas_() });
 }
 
 // A chave do painel vive nas propriedades do script; cria-se na primeira vez que é pedida
@@ -557,6 +561,8 @@ function pedidoPersonalizado_(p) {
 function doPost(e) {
   const corpo = JSON.parse(e.postData.contents);
   if (corpo.tipo === 'pedido') return pedidoPersonalizado_(corpo);
+  if (corpo.tipo === 'checkout') return checkout_(corpo);
+  if (corpo.tipo === 'espera') return espera_(corpo);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let p, numero, texto, total, especiais;
@@ -623,4 +629,314 @@ function doPost(e) {
       'O que há para fazer, modelo a modelo, está no painel, no Início.');
   }
   return json_({ ok: true, numero, total, especiais, restam: lerStock_(), prevenda: pv });
+}
+
+// ───────────────────────── A loja nova (decidido pela Rita a 28-11-2026) ─────────────────────────
+// Só terços, nas quatro cores, a 20 € com portes. Cada terço é uma peça única, com a sua fotografia, e quem compra
+// escolhe aquele que vê. Paga-se logo, só por MB WAY, na página da Stripe, sem se ver o número de ninguém.
+// Ao carregar em Comprar, a peça fica reservada durante os 30 minutos da página de pagamento; se não pagar, volta à loja.
+// Quando a pré-venda está fechada, ou a cor esgotou, fica-se na lista de espera dessa cor.
+// A chave da Stripe vive nas propriedades do script (STRIPE_SK), e põe-se pelo painel, nunca no código.
+const PRECO_TERCO = 20;
+const RESERVA_MIN = 30;
+const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
+const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5 };
+
+function folha_(nome, cab) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let f = ss.getSheetByName(nome);
+  if (!f) {
+    f = ss.insertSheet(nome);
+    f.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
+    f.setFrozenRows(1);
+  }
+  return f;
+}
+const folhaPecas_ = () => folha_('Peças', ['N.º', 'Data', 'Cor', 'Quem fez', 'Fotografia', 'Estado', 'Reservado até', 'Sessão Stripe', 'Encomenda']);
+const folhaEspera_ = () => folha_('Lista de espera', ['Data', 'Cor', 'Nome', 'Email', 'Avisado em']);
+
+function fotoUrl_(id) { return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : ''; }
+
+function lerPecas_() {
+  const f = folhaPecas_();
+  const n = primeiraVazia_(f, PECAS.id) - 2;
+  if (n < 1) return [];
+  return f.getRange(2, 1, n, 9).getValues().map((r, i) => ({
+    linha: i + 2, id: Number(r[0]), cor: String(r[2]), quem: String(r[3]), foto: String(r[4]), estado: String(r[5]),
+    ate: r[6] instanceof Date ? r[6].getTime() : 0, sessao: String(r[7]), encomenda: String(r[8])
+  }));
+}
+// Uma peça está livre se está disponível, ou se a reserva já passou do prazo sem pagamento a decorrer
+const livre_ = (p, agora) => p.estado === 'Disponível' || (p.estado === 'Reservado' && p.ate && p.ate < agora);
+
+function lojaEstado_() {
+  const props = PropertiesService.getScriptProperties();
+  const agora = Date.now();
+  const pecas = lerPecas_();
+  const livres = pecas.filter(p => livre_(p, agora) && p.foto);
+  const restam = {};
+  BASES.forEach(b => { restam[b] = livres.filter(p => p.cor === b).length; });
+  const ciclo = pecas.filter(p => p.foto && (livre_(p, agora) || p.estado === 'Reservado' ||
+    (p.estado === 'Vendido' && p.encomenda && String(props.getProperty('LOJA_ABERTA_EM') || '') <= String(p.encomenda.split('|')[1] || ''))));
+  return {
+    aberta: props.getProperty('LOJA_ABERTA') === 'sim',
+    proxima: props.getProperty('LOJA_PROXIMA') || '',
+    pagamento: !!props.getProperty('STRIPE_SK'),
+    preco: PRECO_TERCO,
+    restam,
+    limite: Math.max(livres.length, ciclo.length),
+    pecas: livres.map(p => ({ id: p.id, cor: p.cor, foto: fotoUrl_(p.foto) }))
+  };
+}
+
+// A Stripe por UrlFetch: corpo em formulário, com a chave secreta
+function stripe_(metodo, caminho, dados) {
+  const sk = PropertiesService.getScriptProperties().getProperty('STRIPE_SK');
+  if (!sk) throw new Error('Falta a chave da Stripe');
+  const pares = [];
+  const juntar = (pref, v) => {
+    if (v === undefined || v === null) return;
+    if (Array.isArray(v)) v.forEach((x, i) => juntar(`${pref}[${i}]`, x));
+    else if (typeof v === 'object') Object.keys(v).forEach(k => juntar(pref ? `${pref}[${k}]` : k, v[k]));
+    else pares.push(encodeURIComponent(pref) + '=' + encodeURIComponent(v));
+  };
+  juntar('', dados || {});
+  const op = { method: metodo, headers: { Authorization: 'Bearer ' + sk }, muteHttpExceptions: true };
+  if (metodo === 'post') { op.payload = pares.join('&'); op.contentType = 'application/x-www-form-urlencoded'; }
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/' + caminho + (metodo === 'get' && pares.length ? '?' + pares.join('&') : ''), op);
+  const j = JSON.parse(r.getContentText());
+  if (r.getResponseCode() >= 300) throw new Error('Stripe: ' + (j.error && j.error.message || r.getResponseCode()));
+  return j;
+}
+
+// Comprar: reserva as peças escolhidas e abre a página de pagamento da Stripe, só com MB WAY
+function checkout_(corpo) {
+  const ids = (corpo.pecas || []).map(Number).filter(Boolean).slice(0, 6);
+  const volta = /^https:\/\/(www\.)?seterosas\.pt\/?$|^http:\/\/localhost:\d+\/?$/.test(String(corpo.volta || '')) ? String(corpo.volta) : LOJA_URL + '/';
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('LOJA_ABERTA') !== 'sim') return json_({ ok: false, erro: 'fechada', loja: lojaEstado_() });
+  if (!ids.length) return json_({ ok: false, erro: 'dados' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const agora = Date.now();
+    const pecas = lerPecas_();
+    const escolhidas = ids.map(id => pecas.find(p => p.id === id));
+    if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
+    const expira = Math.floor(agora / 1000) + RESERVA_MIN * 60 + 30;
+    const s = stripe_('post', 'checkout/sessions', {
+      mode: 'payment', locale: 'pt',
+      payment_method_types: ['mb_way'],
+      line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
+        product_data: { name: `Terço ${p.cor}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos.', images: [fotoUrl_(p.foto)] } } })),
+      shipping_address_collection: { allowed_countries: ['PT'] },
+      phone_number_collection: { enabled: true },
+      custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
+      expires_at: expira,
+      success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
+      cancel_url: volta + '?cancelado=1#comprar',
+      metadata: { pecas: escolhidas.map(p => p.id).join(',') }
+    });
+    const f = folhaPecas_();
+    escolhidas.forEach(p => {
+      f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Reservado', new Date(expira * 1000), s.id]]);
+    });
+    return json_({ ok: true, url: s.url });
+  } finally { lock.releaseLock(); }
+}
+
+// Vê na Stripe como está uma sessão e trata dela: paga → encomenda; expirada → peças de volta à loja
+function tratarSessao_(id) {
+  const s = stripe_('get', 'checkout/sessions/' + encodeURIComponent(id), { expand: ['line_items'] });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const f = folhaPecas_();
+    const minhas = lerPecas_().filter(p => p.sessao === s.id);
+    if (s.payment_status === 'paid') {
+      const ja = minhas.find(p => p.estado === 'Vendido' && p.encomenda);
+      if (ja) return { pago: true, numero: Number(ja.encomenda.split('|')[0]) };
+      return { pago: true, numero: encomendaPaga_(s, minhas, f) };
+    }
+    if (s.status === 'expired') {
+      minhas.filter(p => p.estado === 'Reservado').forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
+      return { pago: false, expirou: true };
+    }
+    // Pagamento a decorrer (aprovado no site, à espera da app MB WAY): a reserva estica mais 30 minutos
+    if (s.status === 'complete') {
+      minhas.filter(p => p.estado === 'Reservado').forEach(p => f.getRange(p.linha, PECAS.ate).setValue(new Date(Date.now() + RESERVA_MIN * 60000)));
+    }
+    return { pago: false };
+  } finally { lock.releaseLock(); }
+}
+
+function encomendaPaga_(s, minhas, f) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cd = s.customer_details || {};
+  const env = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {};
+  const a = env.address || cd.address || {};
+  const morada = [env.name && env.name !== cd.name ? env.name : '', a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state].filter(Boolean).join(', ');
+  const p = { nome: cd.name || env.name || '', email: cd.email || '', tel: cd.phone || '', entrega: 'CTT', morada };
+  const enc = ss.getSheetByName('Encomendas');
+  const numero = primeiraVazia_(enc, C.numero) - 1;
+  const total = (s.amount_total || 0) / 100;
+  const texto = minhas.map(x => `1 × Terço ${x.cor}, n.º ${x.id}`).join('\n');
+  const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, '', '', texto,
+    minhas.length, total, 'Pago por MB WAY na Stripe (' + s.id + ')', true, false, '', '', p.email, codigo]]);
+  const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm');
+  minhas.forEach(x => f.getRange(x.linha, PECAS.estado, 1, 4).setValues([['Vendido', '', s.id, numero + '|' + hoje]]));
+  // O stock antigo, por cor, também conta a venda
+  const stock = ss.getSheetByName('Stock');
+  minhas.forEach(x => {
+    const i = MODELOS.indexOf(`${x.cor} · Terço`);
+    if (i >= 0) { const cel = stock.getRange(i + 2, 3); cel.setValue((Number(cel.getValue()) || 0) + 1); }
+  });
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} paga (${eur_(total)})`,
+    `${p.nome} · ${p.tel} · ${p.email}\n\n${texto}\n\nTotal: ${eur_(total)}, pago por MB WAY.\nMorada: ${p.morada}\n\n` +
+    `Tem de sair em 24 horas úteis.\n\nFolha: ${ss.getUrl()}`);
+  try { confirmarPaga_(p, numero, texto, total); } catch (err) { console.error(err); }
+  return numero;
+}
+
+function confirmarPaga_(p, numero, texto, total) {
+  if (!p.email) return;
+  const anexo = pagela_();
+  MailApp.sendEmail({
+    to: p.email, name: 'Sete Rosas', attachments: anexo ? [anexo] : [],
+    subject: `Sete Rosas: a tua encomenda n.º ${numero} está paga`,
+    htmlBody: emailHtml_([
+      `Olá ${escapar_(primeiroNome_(p.nome))},`,
+      `Recebemos o teu pagamento. Obrigada!`,
+      escapar_(texto).replace(/\n/g, '<br>'),
+      `<b>Total: ${eur_(total)}</b>, com portes incluídos.`,
+      'O teu terço já está feito. Enviamos por CTT em 24 horas úteis, e chega a tua casa em até 5 dias úteis. Avisamos-te quando seguir.',
+      anexo ? 'Juntamos a pagela <b>Como rezar o terço</b>, para rezarem juntos desde o primeiro dia.'
+        : `Deixamos-te a pagela <a href="${PAGELA_URL}" style="color:#9a7843">Como rezar o terço</a>, para rezarem juntos desde o primeiro dia.`,
+      'Se tiveres alguma dúvida, basta responderes a este email.'
+    ])
+  });
+}
+
+// De 5 em 5 minutos: as reservas com sessão aberta veem-se na Stripe (para quem pagou e fechou a página)
+function vigiarReservas() {
+  const agora = Date.now();
+  const sessoes = [...new Set(lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao).map(p => p.sessao))];
+  sessoes.forEach(id => { try { tratarSessao_(id); } catch (err) { console.error(err); } });
+  // Reservas sem sessão que passaram do prazo voltam à loja
+  const f = folhaPecas_();
+  lerPecas_().filter(p => p.estado === 'Reservado' && !p.sessao && p.ate && p.ate < agora)
+    .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
+}
+
+// Corre uma vez no editor: liga a vigia das reservas
+function ligarVigia() {
+  soNoEditor_();
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'vigiarReservas').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('vigiarReservas').timeBased().everyMinutes(5).create();
+}
+
+function espera_(corpo) {
+  const cor = String(corpo.cor || ''), nome = String(corpo.nome || '').trim().slice(0, 80), email = String(corpo.email || '').trim().slice(0, 120);
+  if (!BASES.includes(cor) || !nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false, erro: 'dados' });
+  const f = folhaEspera_();
+  f.getRange(primeiraVazia_(f, ESPERA.cor), 1, 1, 5).setValues([[new Date(), cor, nome, email, '']]);
+  return json_({ ok: true });
+}
+
+// ─── O que o painel chama ───
+function lojaPainel(chave) {
+  confirmar_(chave);
+  const props = PropertiesService.getScriptProperties();
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  const espera = n > 0 ? f.getRange(2, 1, n, 5).getValues().filter(r => r[1]).map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]), avisado: !!r[4] })) : [];
+  const porCor = {};
+  BASES.forEach(b => { porCor[b] = espera.filter(e => e.cor === b && !e.avisado).length; });
+  const sk = props.getProperty('STRIPE_SK') || '';
+  return {
+    aberta: props.getProperty('LOJA_ABERTA') === 'sim', proxima: props.getProperty('LOJA_PROXIMA') || '',
+    stripe: sk ? (sk.startsWith('sk_live') || sk.startsWith('rk_live') ? 'real' : 'teste') : '',
+    esperaPorCor: porCor, esperaTotal: espera.filter(e => !e.avisado).length,
+    pecas: lerPecas_().map(p => ({ id: p.id, cor: p.cor, quem: p.quem, foto: fotoUrl_(p.foto), estado: p.estado, encomenda: p.encomenda.split('|')[0] }))
+  };
+}
+
+function lojaAbrir(chave, aberta, proxima) {
+  confirmar_(chave);
+  const props = PropertiesService.getScriptProperties();
+  if (aberta && props.getProperty('LOJA_ABERTA') !== 'sim')
+    props.setProperty('LOJA_ABERTA_EM', Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm'));
+  props.setProperty('LOJA_ABERTA', aberta ? 'sim' : 'nao');
+  props.setProperty('LOJA_PROXIMA', String(proxima || '').slice(0, 80));
+  return lojaPainel(chave);
+}
+
+// A chave da Stripe cola-se no painel e fica só nas propriedades do script; verifica-se logo na Stripe
+function guardarStripe(chave, sk) {
+  confirmar_(chave);
+  sk = String(sk || '').trim();
+  if (!/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(sk)) throw new Error('Isto não parece uma chave secreta da Stripe');
+  const props = PropertiesService.getScriptProperties();
+  const antiga = props.getProperty('STRIPE_SK');
+  props.setProperty('STRIPE_SK', sk);
+  try { stripe_('get', 'balance', {}); }
+  catch (err) { if (antiga) props.setProperty('STRIPE_SK', antiga); else props.deleteProperty('STRIPE_SK'); throw new Error('A Stripe não aceitou esta chave'); }
+  return lojaPainel(chave);
+}
+
+// Uma fotografia de um terço: guarda-a na Drive, partilhada para quem tem o link, e junta a peça à loja.
+// novo=true quando o terço acabou de ser feito (entra também no stock e no que a pessoa tem a receber).
+function juntarPeca(chave, p) {
+  confirmar_(chave);
+  const cor = String(p.cor || '');
+  if (!BASES.includes(cor) || !p.foto) throw new Error('Falta a cor ou a fotografia');
+  const props = PropertiesService.getScriptProperties();
+  let pasta = props.getProperty('PASTA_FOTOS') && DriveApp.getFolderById(props.getProperty('PASTA_FOTOS'));
+  if (!pasta) { pasta = DriveApp.createFolder('Sete Rosas · fotografias dos terços'); props.setProperty('PASTA_FOTOS', pasta.getId()); }
+  const bytes = Utilities.base64Decode(String(p.foto).replace(/^data:image\/\w+;base64,/, ''));
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const f = folhaPecas_();
+    const linha = primeiraVazia_(f, PECAS.id);
+    const id = linha - 1;
+    const ficheiro = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg', `terco-${id}-${cor}.jpg`));
+    ficheiro.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const quem = String(p.quem || '').trim().slice(0, 40);
+    f.getRange(linha, 1, 1, 9).setValues([[id, new Date(), cor, quem, ficheiro.getId(), 'Disponível', '', '', '']]);
+    if (p.novo) {
+      lock.releaseLock();
+      if (quem) registarFeitos(chave, { quem, formato: 'Terço', modelo: cor, qtd: 1 });
+      else definirProntos(chave, `${cor} · Terço`, (lerStock_()[`${cor} · Terço`] || 0) + 1);
+      return lojaPainel(chave);
+    }
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+  return lojaPainel(chave);
+}
+
+function tirarPeca(chave, id) {
+  confirmar_(chave);
+  const p = lerPecas_().find(x => x.id === Number(id));
+  if (!p) throw new Error('Peça não encontrada');
+  if (p.estado !== 'Disponível') throw new Error('Esta peça está reservada ou vendida');
+  folhaPecas_().getRange(p.linha, PECAS.estado).setValue('Retirado');
+  return lojaPainel(chave);
+}
+
+// Avisa a lista de espera de que a pré-venda abriu. Só corre quando a Rita carrega no botão do painel.
+function avisarEspera(chave) {
+  confirmar_(chave);
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  if (n < 1) return 0;
+  const linhas = f.getRange(2, 1, n, 5).getValues();
+  let enviados = 0;
+  linhas.forEach((r, i) => {
+    if (!r[1] || r[4]) return;
+    MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: a pré-venda abriu',
+      htmlBody: emailHtml_([`Olá ${escapar_(primeiroNome_(r[2]))},`,
+        `Abrimos agora a pré-venda, e há terços ${escapar_(r[1])} à espera. São poucos, e quem comprar primeiro leva-os.`,
+        `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
+    f.getRange(i + 2, ESPERA.avisado).setValue(new Date());
+    enviados++;
+  });
+  return enviados;
 }
