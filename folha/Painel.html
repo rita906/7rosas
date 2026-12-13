@@ -146,6 +146,13 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .buyedit{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .buyedit .actions{grid-column:1/-1}
 @media(max-width:600px){.buyedit{grid-template-columns:1fr}}
+.pecas-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pecas-p figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid}
+.pecas-p img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pecas-p figcaption{padding:6px 8px;font-size:13px;display:grid;gap:4px}
+.pecas-p .est{font-weight:700}.pecas-p .est.Vendido{color:var(--gold)}.pecas-p .est.Reservado{color:var(--rose)}
+.foto-prev{max-width:220px;border-radius:14px;justify-self:center}
+.estado-loja{font-family:var(--display);font-size:26px;text-align:center}
 .note{font-size:13px;color:var(--muted);text-align:center}
 .pvt{width:100%;border-collapse:collapse;font-size:16px}
 .pvt th,.pvt td{padding:8px 6px;border-bottom:1px dashed var(--line);text-align:center}
@@ -183,6 +190,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
 
   <nav class="menu" id="menu">
     <button type="button" data-v="inicio" aria-pressed="true">Início</button>
+    <button type="button" data-v="loja" aria-pressed="false">Loja</button>
     <button type="button" data-v="encomendas" aria-pressed="false">Encomendas</button>
     <button type="button" data-v="pedidos" aria-pressed="false">Pedidos</button>
     <button type="button" data-v="custos" aria-pressed="false">Custos</button>
@@ -222,7 +230,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
 
   <section data-v="inicio">
     <div class="head"><p class="kicker">O stock</p><h2>Fiz um terço</h2></div>
-    <p class="lead">Escolhe a peça e o modelo, e carrega em Feito. Se escolheres quem fez, conta também para o que essa pessoa tem a receber; sem nome, entra só no stock.</p>
+    <p class="lead">Os terços para a loja juntam-se no separador Loja, com a fotografia. Aqui fica para o resto: escolhe a peça e o modelo, e carrega em Feito. Se escolheres quem fez, conta também para o que essa pessoa tem a receber; sem nome, entra só no stock.</p>
     <div class="card feito">
       <p class="passo">Quem fez <span style="font-weight:400">(se quiseres)</span></p><div class="quem" id="quemStock" aria-label="Quem fez"></div>
       <p class="passo">A peça</p><div class="quem" id="pecaStock" aria-label="A peça"></div>
@@ -240,6 +248,49 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
     </div>
     <div class="head"><p class="kicker">Prontos para enviar</p><h2>O que temos</h2></div>
     <div class="card" id="stock"><p class="loading">A contar as contas…</p></div>
+  </section>
+
+  <section data-v="loja">
+    <div class="head"><p class="kicker">A pré-venda</p><h2>A loja</h2></div>
+    <div class="card">
+      <p class="estado-loja" id="lojaEstado">…</p>
+      <label class="passo" for="lojaProxima">Quando abre a próxima <span style="font-weight:400">(aparece no site com a loja fechada)</span></label>
+      <input id="lojaProxima" maxlength="80" placeholder="Ex.: no sábado, 6 de dezembro, às 21h">
+      <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btAbrir">Abrir a pré-venda</button></div>
+      <p class="note" id="lojaPag"></p>
+      <div id="lojaChave" hidden style="display:grid;gap:8px">
+        <label class="passo" for="skStripe">Chave secreta da Stripe <span style="font-weight:400">(Programadores › Chaves de API; começa por sk_)</span></label>
+        <input id="skStripe" type="password" autocomplete="off" spellcheck="false">
+        <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btChave">Ligar o pagamento</button></div>
+      </div>
+      <p class="note" id="msgLoja" hidden></p>
+    </div>
+  </section>
+
+  <section data-v="loja">
+    <div class="head"><p class="kicker">Cada terço é único</p><h2>Fotografar um terço</h2></div>
+    <p class="lead">A fotografia é o que a família vê e compra. Tira-a com luz do dia, com o terço inteiro à vista.</p>
+    <div class="card feito">
+      <p class="passo">A cor</p><div class="quem" id="corFoto" aria-label="A cor"></div>
+      <p class="passo">Este terço</p><div class="quem" id="novoFoto" aria-label="Este terço"></div>
+      <div id="quemFotoBox"><p class="passo">Quem fez <span style="font-weight:400">(se quiseres)</span></p><div class="quem" id="quemFoto" aria-label="Quem fez"></div></div>
+      <p class="passo">A fotografia</p>
+      <input type="file" id="ficheiroFoto" accept="image/*">
+      <img class="foto-prev" id="prevFoto" alt="" hidden>
+      <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btFoto">Pôr na loja</button></div>
+      <p class="note" id="msgFoto" hidden></p>
+    </div>
+    <div class="head"><p class="kicker">Na loja</p><h2>Os nossos terços</h2></div>
+    <div class="card"><div class="pecas-p" id="pecasP"><p class="loading">…</p></div></div>
+  </section>
+
+  <section data-v="loja">
+    <div class="head"><p class="kicker">Quem está à espera</p><h2>Lista de espera</h2></div>
+    <div class="card">
+      <div id="esperaP"><p class="loading">…</p></div>
+      <div class="actions" style="justify-content:center"><button type="button" class="btn soft" id="btAvisar" hidden>Avisar a lista por email</button></div>
+      <p class="note">Carrega só depois de abrires a pré-venda: vai um email a cada pessoa da lista, uma vez.</p>
+    </div>
   </section>
 
   <section data-v="encomendas">
@@ -676,8 +727,95 @@ $('feitoform').addEventListener('submit', async e => {
   } catch(x) { erro.textContent = 'Não guardou. Tenta outra vez.'; erro.hidden = false; }
   finally { bt.disabled = false; bt.textContent = 'Juntar'; }
 });
+// ─── A loja: abrir e fechar, a chave da Stripe, as fotografias e a lista de espera ───
+const CORES_LOJA = ['Rosa de Lisieux', 'Manto de Maria', 'Carmelo', 'Arco-íris'];
+let lojaD = null, corFoto = '', novoFoto = '', quemFoto = '', fotoDados = '';
+function desenharLoja(){
+  const L = lojaD; if (!L) return;
+  $('lojaEstado').textContent = L.aberta ? 'A pré-venda está aberta' : 'A pré-venda está fechada';
+  $('btAbrir').textContent = L.aberta ? 'Fechar a pré-venda' : 'Abrir a pré-venda';
+  if (document.activeElement !== $('lojaProxima')) $('lojaProxima').value = L.proxima || '';
+  $('lojaPag').textContent = L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
+  $('lojaChave').hidden = !!L.stripe;
+  const box = $('pecasP'); box.innerHTML = '';
+  const vis = L.pecas.filter(p => p.estado !== 'Retirado').reverse();
+  if (!vis.length) box.innerHTML = '<p class="note">Ainda não há terços fotografados.</p>';
+  vis.forEach(p => {
+    const f = document.createElement('figure');
+    f.innerHTML = '<img alt="" loading="lazy"><figcaption><span></span><span class="est"></span></figcaption>';
+    f.querySelector('img').src = p.foto; f.querySelector('img').alt = 'Terço ' + p.cor + ', n.º ' + p.id;
+    f.querySelector('figcaption span').textContent = 'N.º ' + p.id + ' · ' + p.cor + (p.quem ? ' · ' + p.quem : '');
+    const est = f.querySelector('.est'); est.textContent = p.estado + (p.encomenda ? ' (encomenda ' + p.encomenda + ')' : ''); est.classList.add(p.estado);
+    if (p.estado === 'Disponível') {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn soft'; b.textContent = 'Tirar da loja'; b.style.cssText = 'padding:6px 10px;font-size:13px';
+      b.onclick = async () => { if (!confirm('Tirar o terço n.º ' + p.id + ' da loja?')) return; lojaD = await servidor('tirarPeca', p.id); desenharLoja(); };
+      f.querySelector('figcaption').append(b);
+    }
+    box.appendChild(f);
+  });
+  const e = $('esperaP');
+  e.innerHTML = L.esperaTotal ? '' : '<p class="note">Ninguém na lista de espera.</p>';
+  CORES_LOJA.forEach(c => { if (L.esperaPorCor[c]) { const p = document.createElement('p'); p.innerHTML = '<b></b> '; p.querySelector('b').textContent = c + ':'; p.append(L.esperaPorCor[c] + (L.esperaPorCor[c] === 1 ? ' pessoa' : ' pessoas')); e.appendChild(p); } });
+  $('btAvisar').hidden = !L.esperaTotal;
+  $('btAvisar').textContent = 'Avisar a lista por email (' + L.esperaTotal + ')';
+}
+async function carregarLoja(){ try { lojaD = await servidor('lojaPainel'); desenharLoja(); } catch(e) { $('lojaEstado').textContent = 'Não consegui ler a loja. Recarrega a página.'; } }
+function msgLoja(t){ $('msgLoja').textContent = t; $('msgLoja').hidden = !t; }
+$('btAbrir').onclick = async () => {
+  const abrir = !lojaD.aberta;
+  if (abrir && !lojaD.stripe && !confirm('O pagamento ainda não está ligado. Abrir mesmo assim?')) return;
+  $('btAbrir').disabled = true;
+  try { lojaD = await servidor('lojaAbrir', abrir, $('lojaProxima').value.trim()); desenharLoja(); msgLoja(abrir ? 'Aberta. Já aparece assim no site.' : 'Fechada. O site mostra a lista de espera.'); }
+  catch(e) { msgLoja('Não guardou. Tenta outra vez.'); } finally { $('btAbrir').disabled = false; }
+};
+$('lojaProxima').onchange = async () => { try { lojaD = await servidor('lojaAbrir', lojaD.aberta, $('lojaProxima').value.trim()); desenharLoja(); msgLoja('Guardado.'); } catch(e) {} };
+$('btChave').onclick = async () => {
+  const sk = $('skStripe').value.trim(); if (!sk) return;
+  $('btChave').disabled = true; $('btChave').textContent = 'A verificar na Stripe…';
+  try { lojaD = await servidor('guardarStripe', sk); $('skStripe').value = ''; desenharLoja(); msgLoja('Pagamento ligado.'); }
+  catch(e) { msgLoja(String(e.message || e).replace(/^Error: /, '')); }
+  finally { $('btChave').disabled = false; $('btChave').textContent = 'Ligar o pagamento'; }
+};
+const limparCorFoto = seletorQuem($('corFoto'), q => corFoto = q, CORES_LOJA);
+const limparNovoFoto = seletorQuem($('novoFoto'), q => { novoFoto = q; $('quemFotoBox').hidden = q !== 'Acabou de ser feito'; }, ['Acabou de ser feito', 'Já estava no stock']);
+const limparQuemFoto = seletorQuem($('quemFoto'), q => quemFoto = q);
+$('quemFotoBox').hidden = true;
+// A fotografia encolhe no telemóvel antes de seguir: 1400 píxeis no lado maior chegam para a loja
+$('ficheiroFoto').onchange = () => {
+  const f = $('ficheiroFoto').files[0]; fotoDados = ''; $('prevFoto').hidden = true; if (!f) return;
+  const img = new Image(); const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    fotoDados = c.toDataURL('image/jpeg', 0.85); $('prevFoto').src = fotoDados; $('prevFoto').hidden = false; URL.revokeObjectURL(url);
+  };
+  img.src = url;
+};
+$('btFoto').onclick = async () => {
+  const msg = $('msgFoto'), bt = $('btFoto');
+  const falta = !corFoto ? 'a cor' : !novoFoto ? 'se acabou de ser feito' : !fotoDados ? 'a fotografia' : '';
+  if (falta) { msg.textContent = 'Falta escolher ' + falta + '.'; msg.hidden = false; return; }
+  if (bt.disabled) return; bt.disabled = true; bt.textContent = 'A guardar…'; msg.hidden = true;
+  try {
+    const novo = novoFoto === 'Acabou de ser feito';
+    lojaD = await servidor('juntarPeca', { cor: corFoto, foto: fotoDados, novo, quem: novo ? quemFoto : '' });
+    msg.textContent = 'Está na loja: terço ' + corFoto + '.' + (novo && quemFoto ? ' ' + quemFoto + ' tem mais 1,00 € a receber.' : '');
+    msg.hidden = false; fotoDados = ''; $('ficheiroFoto').value = ''; $('prevFoto').hidden = true;
+    limparCorFoto(); limparNovoFoto(); limparQuemFoto(); $('quemFotoBox').hidden = true;
+    desenharLoja(); carregar();
+  } catch(e) { msg.textContent = 'Não guardou. Tenta outra vez.'; msg.hidden = false; }
+  finally { bt.disabled = false; bt.textContent = 'Pôr na loja'; }
+};
+$('btAvisar').onclick = async () => {
+  if (!confirm('Enviar agora um email a ' + lojaD.esperaTotal + ' pessoas da lista de espera a dizer que a pré-venda abriu?')) return;
+  $('btAvisar').disabled = true;
+  try { const n = await servidor('avisarEspera'); msgLoja(n + ' emails enviados.'); await carregarLoja(); }
+  catch(e) { msgLoja('Não enviou. Tenta outra vez.'); } finally { $('btAvisar').disabled = false; }
+};
 vista('inicio');
 carregar();
+carregarLoja();
 </script>
 </body>
 </html>
