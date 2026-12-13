@@ -25,6 +25,12 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Quem faz ganha 1 € por terço e 50 cêntimos por dezena (decidido a 25-10-2026). Regista-se no painel quem fez cada peça; a página A pagar faz a conta, e o pagamento entra nos custos no dia em que se paga.
 - Emails ao cliente: confirmação com a pagela; aviso de envio com o pedido de opinião. As opiniões só aparecem na loja depois de aprovadas no painel.
 
+## Decisões (13-12-2026, Rita e Bernardo)
+- O PDF «Como rezar o terço» (o mesmo que segue com as encomendas) pede-se no site em troca do email, no fim da secção «Como rezar o terço». O objetivo é ter sempre gente interessada nos terços: o email que leva o PDF fala dos terços e tem um botão que põe a pessoa na lista de espera com um toque, em «Qualquer cor». Os pedidos ficam na folha «Pedidos do PDF».
+- Todos os formulários que pedem dados (PDF, lista de espera, pedido personalizado) têm a caixa em que a pessoa autoriza o tratamento dos dados (RGPD), obrigatória e por marcar. A lista de espera guarda a data do consentimento. Ainda não há página de política de privacidade.
+- O botão do email abre uma página do servidor, e é a página que faz a entrada na lista: abrir o link, só por si, não põe ninguém na lista (há programas de email que abrem os links sozinhos). O link leva uma assinatura feita com um segredo do script, para ninguém pôr na lista um email que não é seu.
+- O envio do PDF pára quando sobram menos de 20 emails na quota diária da Google, para não faltarem os emails das encomendas.
+
 ## Por fazer
 - Apontar seterosas.pt para o GitHub Pages na dominios.pt (a gestão de DNS não guardava a 24-10-2026).
 - Números de MB WAY e WhatsApp; atividade e faturas (falar com o contabilista).

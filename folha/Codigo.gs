@@ -178,6 +178,7 @@ function doGet(e) {
     return t.evaluate().setTitle('Sete Rosas: a tua opinião')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
+  if (p.espera) return paginaEspera_(String(p.espera), String(p.t || ''));
   if (p.confirmar) {
     try { const r = tratarSessao_(String(p.confirmar)); return json_({ ok: true, pago: r.pago, numero: r.numero || null }); }
     catch (err) { return json_({ ok: false, erro: String(err.message || err) }); }
@@ -539,7 +540,7 @@ function pedidoPersonalizado_(p) {
   MailApp.sendEmail({
     to: Session.getEffectiveUser().getEmail(), replyTo: p.email,
     subject: `Sete Rosas: pedido personalizado de ${p.nome}`,
-    body: `${p.nome} · ${p.email}${p.tel ? ' · ' + p.tel : ''}\n\n${p.mensagem}\n\nPara responder, basta responder a este email.`
+    body: `${p.nome} · ${p.email}${p.tel ? ' · ' + p.tel : ''}\n\n${p.mensagem}\n\n${p.consentimento === true ? 'Autorizou o tratamento dos dados (RGPD) no formulário.\n\n' : ''}Para responder, basta responder a este email.`
   });
   try {
     MailApp.sendEmail({
@@ -563,6 +564,7 @@ function doPost(e) {
   if (corpo.tipo === 'pedido') return pedidoPersonalizado_(corpo);
   if (corpo.tipo === 'checkout') return checkout_(corpo);
   if (corpo.tipo === 'espera') return espera_(corpo);
+  if (corpo.tipo === 'pdf') return pedirPdf_(corpo);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let p, numero, texto, total, especiais;
@@ -640,7 +642,8 @@ function doPost(e) {
 const PRECO_TERCO = 20;
 const RESERVA_MIN = 30;
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
-const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5 };
+const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6 };
+const SEM_COR = 'Qualquer cor';
 
 function folha_(nome, cab) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -653,7 +656,12 @@ function folha_(nome, cab) {
   return f;
 }
 const folhaPecas_ = () => folha_('Peças', ['N.º', 'Data', 'Cor', 'Quem fez', 'Fotografia', 'Estado', 'Reservado até', 'Sessão Stripe', 'Encomenda']);
-const folhaEspera_ = () => folha_('Lista de espera', ['Data', 'Cor', 'Nome', 'Email', 'Avisado em']);
+// A coluna do consentimento (RGPD) juntou-se a 13-12-2026: numa folha que já existia, escreve-se o cabeçalho que falta
+const folhaEspera_ = () => {
+  const f = folha_('Lista de espera', ['Data', 'Cor', 'Nome', 'Email', 'Avisado em', 'Consentimento']);
+  if (!f.getRange(1, ESPERA.consentimento).getValue()) f.getRange(1, ESPERA.consentimento).setValue('Consentimento').setFontWeight('bold');
+  return f;
+};
 
 function fotoUrl_(id) { return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : ''; }
 
@@ -838,8 +846,95 @@ function espera_(corpo) {
   const cor = String(corpo.cor || ''), nome = String(corpo.nome || '').trim().slice(0, 80), email = String(corpo.email || '').trim().slice(0, 120);
   if (!BASES.includes(cor) || !nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false, erro: 'dados' });
   const f = folhaEspera_();
-  f.getRange(primeiraVazia_(f, ESPERA.cor), 1, 1, 5).setValues([[new Date(), cor, nome, email, '']]);
+  f.getRange(primeiraVazia_(f, ESPERA.cor), 1, 1, 6).setValues([[new Date(), cor, nome, email, '', corpo.consentimento === true ? new Date() : '']]);
   return json_({ ok: true });
+}
+
+// ─── O PDF «Como rezar o terço» em troca do email (13-12-2026) ───
+// Quem pede o PDF no site deixa o email e autoriza o tratamento (a caixa do RGPD é obrigatória). Recebe o mesmo PDF que
+// segue com as encomendas e um botão para entrar na lista de espera com um toque. O pedido fica na folha «Pedidos do PDF».
+const PDFS = { data: 1, email: 2, consentimento: 3, espera: 4 };
+const folhaPdf_ = () => folha_('Pedidos do PDF', ['Data', 'Email', 'Consentimento', 'Lista de espera em']);
+const CONSENTIMENTO_PDF = 'Autorizo as Sete Rosas a tratar o meu email para me enviarem o PDF e me falarem dos seus terços, de acordo com o RGPD.';
+
+// A assinatura do link do email: só quem recebeu o email consegue pôr esse endereço na lista de espera
+function assinatura_(email) {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('SEGREDO_LINKS');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('SEGREDO_LINKS', k); }
+  return Utilities.computeHmacSha256Signature(String(email).toLowerCase(), k).slice(0, 12)
+    .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+
+function pedirPdf_(corpo) {
+  const email = String(corpo.email || '').trim().toLowerCase().slice(0, 120);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || corpo.consentimento !== true) return json_({ ok: false, erro: 'dados' });
+  const cache = CacheService.getScriptCache();
+  if (cache.get('pdf:' + email)) return json_({ ok: true });          // já seguiu há minutos: não se repete o envio
+  if (MailApp.getRemainingDailyQuota() < 20) return json_({ ok: false, erro: 'cheio' });   // os emails das encomendas têm prioridade
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const f = folhaPdf_();
+    f.getRange(primeiraVazia_(f, PDFS.email), 1, 1, 3).setValues([[new Date(), email, CONSENTIMENTO_PDF]]);
+  } finally { lock.releaseLock(); }
+  const anexo = pagela_();
+  const link = `${APP_URL}?espera=${encodeURIComponent(email)}&t=${assinatura_(email)}`;
+  MailApp.sendEmail({
+    to: email, name: 'Sete Rosas',
+    attachments: anexo ? [anexo] : [],
+    subject: 'Sete Rosas: o teu PDF de como rezar o terço',
+    htmlBody: emailHtml_([
+      'Olá,',
+      anexo ? 'Aqui tens o PDF <b>Como rezar o terço</b>, em anexo: os mistérios, como se reza passo a passo e as orações, em português e em latim.'
+        : `Aqui tens o PDF <a href="${PAGELA_URL}" style="color:#9a7843">Como rezar o terço</a>: os mistérios, como se reza passo a passo e as orações, em português e em latim.`,
+      'Somos sete irmãs e fazemos terços coloridos à mão. São poucos de cada vez, e vendemo-los por pré-venda.',
+      'Queres saber antes de toda a gente quando abrir a próxima? Carrega no botão e ficas na lista de espera, com este email.',
+      `<a href="${link}" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Quero ficar na lista de espera</a>`,
+      '<span style="font-size:13px;color:#85786b">Recebeste este email porque pediste o PDF em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>'
+    ])
+  });
+  cache.put('pdf:' + email, '1', 600);
+  return json_({ ok: true });
+}
+
+// A página que o botão do email abre. A entrada na lista faz-se com um pedido da própria página, e não ao abrir o link,
+// para os programas de email que abrem os links sozinhos não porem ninguém na lista.
+function paginaEspera_(email, t) {
+  const js = x => JSON.stringify(x).replace(/</g, '\\u003c');
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html lang="pt-PT"><head><base target="_top"><meta charset="utf-8">' +
+    '<style>body{margin:0;background:#fdf9f3;font-family:Georgia,serif;color:#4b4038;font-size:18px;line-height:1.5;text-align:center;padding:48px 20px}' +
+    '.m{font-size:30px;color:#9a7843;margin:0}.l{font-style:italic;color:#9a7843;margin:0 0 28px}' +
+    'a{display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px;margin-top:10px}</style></head>' +
+    '<body><p class="m">Sete Rosas</p><p class="l">Ad Iesum per Mariam</p><p id="t">A pôr-te na lista de espera…</p>' +
+    `<a id="a" href="${LOJA_URL}" hidden>Ver os terços</a>` +
+    '<script>google.script.run.withSuccessHandler(function(r){' +
+    'document.getElementById("t").textContent=r&&r.ok?"Já estás na lista de espera. Avisamos-te por email no dia em que abrir a próxima pré-venda.":"Este link já não é válido. Pede o PDF outra vez em seterosas.pt.";' +
+    'document.getElementById("a").hidden=false}).withFailureHandler(function(){' +
+    'document.getElementById("t").textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto."})' +
+    `.entrarNaEspera(${js(email)},${js(t)})</script></body></html>`
+  ).setTitle('Sete Rosas: lista de espera').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+// Chamada pela página do botão. Sem cor escolhida, fica em «Qualquer cor»; quem já lá está à espera não entra duas vezes.
+function entrarNaEspera(email, t) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email || t !== assinatura_(email)) return { ok: false };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const f = folhaEspera_();
+    const n = primeiraVazia_(f, ESPERA.cor) - 2;
+    const ja = n > 0 && f.getRange(2, 1, n, 5).getValues().some(r => String(r[3]).trim().toLowerCase() === email && !r[4]);
+    if (!ja) f.getRange(n + 2, 1, 1, 6).setValues([[new Date(), SEM_COR, '', email, '', new Date()]]);
+    const g = folhaPdf_();
+    const m = primeiraVazia_(g, PDFS.email) - 2;
+    if (m > 0) g.getRange(2, PDFS.email, m, 1).getValues().forEach((r, i) => {
+      if (String(r[0]).toLowerCase() === email && !g.getRange(i + 2, PDFS.espera).getValue()) g.getRange(i + 2, PDFS.espera).setValue(new Date());
+    });
+  } finally { lock.releaseLock(); }
+  return { ok: true };
 }
 
 // ─── O que o painel chama ───
@@ -850,7 +945,7 @@ function lojaPainel(chave) {
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
   const espera = n > 0 ? f.getRange(2, 1, n, 5).getValues().filter(r => r[1]).map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]), avisado: !!r[4] })) : [];
   const porCor = {};
-  BASES.forEach(b => { porCor[b] = espera.filter(e => e.cor === b && !e.avisado).length; });
+  BASES.concat([SEM_COR]).forEach(b => { porCor[b] = espera.filter(e => e.cor === b && !e.avisado).length; });
   const sk = props.getProperty('STRIPE_SK') || '';
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim', proxima: props.getProperty('LOJA_PROXIMA') || '',
@@ -932,8 +1027,9 @@ function avisarEspera(chave) {
   linhas.forEach((r, i) => {
     if (!r[1] || r[4]) return;
     MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: a pré-venda abriu',
-      htmlBody: emailHtml_([`Olá ${escapar_(primeiroNome_(r[2]))},`,
-        `Abrimos agora a pré-venda, e há terços ${escapar_(r[1])} à espera. São poucos, e quem comprar primeiro leva-os.`,
+      htmlBody: emailHtml_([primeiroNome_(r[2]) ? `Olá ${escapar_(primeiroNome_(r[2]))},` : 'Olá,',
+        BASES.includes(String(r[1])) ? `Abrimos agora a pré-venda, e há terços ${escapar_(r[1])} à espera. São poucos, e quem comprar primeiro leva-os.`
+          : 'Abrimos agora a pré-venda. Os terços são poucos, e quem comprar primeiro leva-os.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
     f.getRange(i + 2, ESPERA.avisado).setValue(new Date());
     enviados++;

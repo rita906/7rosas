@@ -117,6 +117,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .bead.pater{width:16px;height:16px}
 .cord{width:3px;height:2px;flex:none}
 
+/* a caixa do consentimento (RGPD): está em todos os formulários que pedem dados */
+.consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;text-align:left;font-size:14px;line-height:1.4;color:var(--ink);cursor:pointer}
+.consent input{width:20px;height:20px;padding:0;margin:1px 0 0;accent-color:var(--gold)}
+.espera.pdf{background:var(--blush);width:100%;box-sizing:border-box}
 /* lista de espera */
 .espera{display:grid;gap:14px;text-align:left;background:var(--sky);border-radius:18px;padding:18px 16px}
 .espera h3{font-size:22px;text-align:center}
@@ -255,6 +259,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
         <div class="field"><label for="eNome">Nome</label><input id="eNome" autocomplete="name"></div>
         <div class="field"><label for="eEmail">Email</label><input id="eEmail" type="email" autocomplete="email"></div>
       </div>
+      <label class="consent"><input type="checkbox" id="eAut"><span>Autorizo as Sete Rosas a tratar o meu nome e o meu email para me avisarem das pré-vendas, de acordo com o RGPD (Regulamento Geral sobre a Proteção de Dados). Posso pedir para sair a qualquer momento, respondendo a um email.</span></label>
       <p class="erro" id="eErro" role="alert" hidden></p>
       <p class="ok" id="eOk" hidden></p>
       <button class="btn cheio" type="submit" id="eBt">Avisem-me da próxima</button>
@@ -375,6 +380,15 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <details><summary>Meu Deus, eu creio</summary><p>Meu Deus, eu creio, adoro, espero e amo-Vos. Peço-Vos perdão para os que não creem, não adoram, não esperam e não Vos amam.</p></details>
       <details><summary>Salve-Rainha</summary><p>Salve, Rainha, Mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva. A vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei. E depois deste desterro mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, Santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Ámen.</p></details>
     </div>
+    <form class="espera pdf" id="pdf" novalidate>
+      <h3>Leva o PDF completo</h3>
+      <p class="hint">Os mistérios, como se reza passo a passo e as orações, em português e em latim. É o mesmo PDF que segue com cada terço. Enviamos-to por email, para imprimires ou guardares no telemóvel.</p>
+      <div class="field"><label for="dEmail">Email</label><input id="dEmail" type="email" autocomplete="email"></div>
+      <label class="consent"><input type="checkbox" id="dAut"><span>Autorizo as Sete Rosas a tratar o meu email para me enviarem o PDF e me falarem dos seus terços, de acordo com o RGPD (Regulamento Geral sobre a Proteção de Dados). Posso pedir para sair a qualquer momento, respondendo a um email.</span></label>
+      <p class="erro" id="dErro" role="alert" hidden></p>
+      <p class="ok" id="dOk" hidden></p>
+      <button class="btn cheio" type="submit" id="dBt">Enviem-me o PDF</button>
+    </form>
   </section>
 
   <section aria-labelledby="t-rosas">
@@ -423,6 +437,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       </div>
       <div class="field"><label for="ptel">Telemóvel <span class="hint">(opcional)</span></label><input id="ptel" type="tel" autocomplete="tel"></div>
       <div class="field"><label for="pmsg">A tua mensagem</label><textarea id="pmsg" rows="4" placeholder="Ex.: queria 30 terços em branco e azul para a catequese, em junho."></textarea></div>
+      <label class="consent"><input type="checkbox" id="pAut"><span>Autorizo as Sete Rosas a tratar os dados que aqui deixo para responderem ao meu pedido, de acordo com o RGPD (Regulamento Geral sobre a Proteção de Dados). Posso pedir para sair a qualquer momento, respondendo a um email.</span></label>
       <p class="hint" id="perro" role="alert" hidden></p>
       <p class="pok" id="pok" hidden>Recebemos a tua mensagem. Respondemos-te por email com o que é possível e os prazos.</p>
       <div class="actions"><button class="btn" type="submit">Enviar a mensagem</button></div>
@@ -556,16 +571,31 @@ async function comprar(){
 $("espera").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("eErro"),bt=$("eBt");
   const nome=$("eNome").value.trim(),email=$("eEmail").value.trim(),cor=corEspera;
-  const falta=[];if(!cor)falta.push("a cor");if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");
+  const falta=[];if(!cor)falta.push("a cor");if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("eAut").checked)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;return}
   err.hidden=true;bt.disabled=true;bt.textContent="A guardar…";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome,email})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome,email,consentimento:true})});
     const j=await r.json();if(!j.ok)throw new Error("erro");
     $("eOk").textContent="Ficaste na lista do "+cor+". Avisamos-te por email quando abrir a próxima pré-venda.";$("eOk").hidden=false;
-    $("eNome").value="";$("eEmail").value="";
+    $("eNome").value="";$("eEmail").value="";$("eAut").checked=false;
   }catch(x){err.textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto.";err.hidden=false}
   finally{bt.disabled=false;bt.textContent="Avisem-me da próxima";}
+});
+
+// O PDF «Como rezar o terço» em troca do email
+$("pdf").addEventListener("submit",async e=>{
+  e.preventDefault();const err=$("dErro"),bt=$("dBt"),email=$("dEmail").value.trim();
+  const falta=[];if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("dAut").checked)falta.push("autorizares o tratamento dos dados");
+  if(falta.length){err.textContent="Falta "+falta.join(" e ")+".";err.hidden=false;return}
+  err.hidden=true;$("dOk").hidden=true;bt.disabled=true;bt.textContent="A enviar…";
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"pdf",email,consentimento:true})});
+    const j=await r.json();if(!j.ok)throw new Error(j.erro||"erro");
+    $("dOk").textContent="Enviámos o PDF para "+email+". Se não o vires, espreita a pasta do spam.";$("dOk").hidden=false;
+    $("dEmail").value="";$("dAut").checked=false;
+  }catch(x){err.textContent=x.message==="cheio"?"Hoje já enviámos muitos. Tenta amanhã, por favor.":"Não conseguimos enviar. Tenta outra vez daqui a um minuto.";err.hidden=false}
+  finally{bt.disabled=false;bt.textContent="Enviem-me o PDF";}
 });
 
 // Volta do pagamento: ?pago=<sessão> confirma no servidor e agradece; ?cancelado=1 explica
@@ -606,11 +636,11 @@ function opinioes(lista){
 $("pform").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("perro"),bt=e.target.querySelector('button[type="submit"]');
   const nome=$("pnome").value.trim(),email=$("pemail").value.trim(),mensagem=$("pmsg").value.trim();
-  const falta=[];if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!mensagem)falta.push("a mensagem");
+  const falta=[];if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!mensagem)falta.push("a mensagem");if(!$("pAut").checked)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta: "+falta.join(", ")+".";err.hidden=false;return}
   err.hidden=true;bt.disabled=true;bt.textContent="A enviar…";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"pedido",nome,email,tel:$("ptel").value.trim(),mensagem})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"pedido",nome,email,tel:$("ptel").value.trim(),mensagem,consentimento:true})});
     const j=await r.json();if(!j.ok)throw new Error("erro");
     e.target.reset();$("pok").hidden=false;
   }catch(x){err.textContent="Não conseguimos enviar. Tenta outra vez daqui a um minuto.";err.hidden=false}
