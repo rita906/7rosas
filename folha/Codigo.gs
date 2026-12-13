@@ -812,7 +812,7 @@ function reservarTransferencia_(escolhidas, cli, agora) {
         `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
         escapar_(texto).replace(/\n/g, '<br>'),
         `Depois de transferires, <b>responde a este email com o comprovativo</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
-        `Se a transferência não chegar até ${ateTxt}, a reserva é cancelada e o terço volta à loja.`
+        `Se a transferência não chegar até ${ateTxt}, a reserva pode ser cancelada e o terço volta à loja.`
       ]) });
   } catch (err) { console.error(err); }
   return { ok: true, transferencia: { numero, total, iban: IBAN, titular: TITULAR, ref, ate: ateTxt } };
@@ -866,7 +866,33 @@ function procurarComprovativos_() {
   });
 }
 
-// Passaram as 24 horas sem o dinheiro chegar: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
+// Passaram as 24 horas sem dinheiro nem comprovativo. Não se cancela sozinho (Rita, 13-12-2026: «o cancelamento tem que ter o
+// meu check»): o terço continua guardado, a encomenda fica marcada e a Rita recebe um email. Quem cancela é ela, no painel.
+function transferenciaPrazo_(numero) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const linha = numero + 1;
+  const r = enc.getRange(linha, 1, 1, C.token).getValues()[0];
+  const f = folhaPecas_();
+  const minhas = lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado');
+  const ate = new Date(Date.now() + ESPERA_COMPROVATIVO_DIAS * 86400000);
+  minhas.forEach(p => f.getRange(p.linha, PECAS.ate).setValue(ate));
+  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
+  enc.getRange(linha, C.nota).setValue('Transferência: passaram 24 horas sem comprovativo. Confirma no banco e cancela no painel, se for caso disso');
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} passou as 24 horas`,
+    `${r[2]} (${r[C.email - 1]}) não mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)} nas 24 horas.\n\n` +
+    `Vê no banco se o dinheiro entrou. Se entrou, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
+    `Se não entrou, carrega em «Cancelar a encomenda»: o terço volta à loja e a pessoa recebe um email a avisar.\n\n` +
+    `Até decidires, o terço continua guardado.`);
+}
+
+// «Cancelar a encomenda», no painel: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
+function cancelarEncomenda(chave, linha) {
+  confirmar_(chave);
+  const numero = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas').getRange(linha, C.numero).getValue();
+  transferenciaCaducou_(numero);
+}
+
 function transferenciaCaducou_(numero) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
@@ -875,13 +901,13 @@ function transferenciaCaducou_(numero) {
   const f = folhaPecas_();
   lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado')
     .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
-  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
-  enc.getRange(linha, C.nota).setValue('Cancelada: a transferência não chegou em 24 horas');
+  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência')) return;
+  enc.getRange(linha, C.nota).setValue('Cancelada pela Rita: a transferência não chegou');
   const email = String(r[C.email - 1] || '');
   if (email) try {
     MailApp.sendEmail({ to: email, name: 'Sete Rosas', subject: `Sete Rosas: a encomenda n.º ${numero} foi cancelada`,
       htmlBody: emailHtml_([`Olá ${escapar_(primeiroNome_(r[2]))},`,
-        'Não recebemos a transferência nas 24 horas, por isso cancelámos a encomenda e o terço voltou à loja.',
+        'Não recebemos a transferência, por isso cancelámos a encomenda e o terço voltou à loja.',
         `Se ainda o quiseres, podes comprá-lo outra vez em <a href="${LOJA_URL}/#comprar" style="color:#9a7843">seterosas.pt</a>, enquanto estiver livre. Se já tinhas transferido, responde a este email e resolvemos.`]) });
   } catch (err) { console.error(err); }
 }
@@ -967,7 +993,7 @@ function vigiarReservas() {
   const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
   const sessoes = [...new Set(reservadas.filter(p => !p.sessao.startsWith('TRF-')).map(p => p.sessao))];
   const caducadas = [...new Set(reservadas.filter(p => p.sessao.startsWith('TRF-') && p.ate && p.ate < agora).map(p => Number(p.sessao.slice(4))))];
-  caducadas.forEach(n => { try { transferenciaCaducou_(n); } catch (err) { console.error(err); } });
+  caducadas.forEach(n => { try { transferenciaPrazo_(n); } catch (err) { console.error(err); } });
   sessoes.forEach(id => { try { tratarSessao_(id); } catch (err) { console.error(err); } });
   // Reservas sem sessão que passaram do prazo voltam à loja
   const f = folhaPecas_();
