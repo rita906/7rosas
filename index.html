@@ -95,7 +95,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .chip:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .pecas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .peca{appearance:none;font:inherit;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;position:relative;display:grid;text-align:left}
+.peca .fotos{display:grid;gap:3px}
+.peca.dupla .fotos{grid-template-columns:1fr 1fr}
 .peca img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--line)}
+.peca .leg .ex{font-style:italic;margin-top:2px}
 .peca .leg{padding:8px 10px 10px;display:grid;line-height:1.25}
 .peca .leg b{font-family:var(--display);font-weight:400;font-size:18px}
 .peca .leg span{font-size:13px;color:var(--muted)}
@@ -529,18 +532,23 @@ function desenhar(){
   const box=$("pecas");box.innerHTML="";
   const lista=(loja.pecas||[]).filter(p=>!loja.aberta||!filtro||p.cor===filtro);
   // Os terços iguais (a mesma cor e a mesma fotografia) aparecem num só cartão, com quantos restam e a quantidade a levar
-  const grupos=[];lista.forEach(p=>{let g=grupos.find(x=>x.foto===p.foto&&x.cor===p.cor);if(!g){g={ps:[],foto:p.foto,cor:p.cor};grupos.push(g)}g.ps.push(p)});
+  // Os terços postos em lote (a mesma fotografia para vários) juntam-se por cor: é um só terço à venda, e as fotografias
+  // diferentes da mesma cor são exemplos de como as contas variam. Um terço fotografado sozinho mantém o seu cartão.
+  const vezes={};lista.forEach(p=>vezes[p.foto]=(vezes[p.foto]||0)+1);
+  const grupos=[];lista.forEach(p=>{const ch=vezes[p.foto]>1?"cor:"+p.cor:"foto:"+p.foto;let g=grupos.find(x=>x.ch===ch);if(!g){g={ch,ps:[],fotos:[],cor:p.cor};grupos.push(g)}g.ps.push(p);if(!g.fotos.includes(p.foto))g.fotos.push(p.foto)});
   grupos.forEach(g=>{
     const p=g.ps[0], varios=g.ps.length>1, k=g.ps.filter(x=>sel.includes(x.id)).length, on=k>0;
     const livres=()=>g.ps.filter(x=>!sel.includes(x.id));
     const b=document.createElement("button");b.type="button";b.className="peca"+(on?" on":"");b.setAttribute("aria-pressed",on);
-    b.innerHTML='<img alt="" loading="lazy"><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
-    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+nome(p.cor)+(varios?"":", n.º "+p.id);
+    const dupla=g.fotos.length>1;if(dupla)b.classList.add("dupla");
+    b.innerHTML='<span class="fotos"></span><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
+    g.fotos.slice(0,2).forEach((f,i)=>{const im=document.createElement("img");im.loading="lazy";im.src=f;im.alt="Terço "+nome(p.cor)+(dupla?", exemplo "+(i+1):varios?"":", n.º "+p.id);b.querySelector(".fotos").append(im)});
+    if(dupla){const ex=document.createElement("span");ex.className="ex";ex.textContent="Dois exemplos: as cores das contas variam de terço para terço.";b.querySelector(".leg").append(ex)}
     b.querySelector("b").textContent=nome(p.cor);b.querySelector(".leg span").textContent=(!loja.aberta?(g.ps.length===1?"Há 1":"Há "+g.ps.length):varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
-    if(!loja.aberta){b.onclick=()=>{corEspera=p.cor;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
+    if(!loja.aberta){b.onclick=()=>{corEspera=p.cor;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";if(dupla)w0.style.gridColumn="1 / -1";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
-    const w=document.createElement("div");w.style.position="relative";w.append(b);
+    const w=document.createElement("div");w.style.position="relative";if(dupla)w.style.gridColumn="1 / -1";w.append(b);
     const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço "+nome(p.cor));
     l.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
     l.onclick=()=>verGrande(livres()[0]||p);w.append(l);
