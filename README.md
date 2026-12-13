@@ -11,8 +11,8 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Ficheiro para a gráfica: `loja/pagela-a6-grafica-com-sangria.pdf`, 111 x 154 mm (o A6 de 105 x 148 mm com 3 mm de sangria a toda a volta, sem marcas de corte, cores em RGB). Gera-se da mesma fonte, com `?sangria` no fim do endereço.
 - Pagela do email: `pagela-como-rezar-o-terco.pdf` (4 páginas A5: as duas faces da pagela impressa, as orações em português e as orações em latim), anexada ao email de confirmação a partir do ramo `main`. Fonte em `loja/pagela.src.html`.
 - Os dois PDFs geram-se com o Chrome: `--headless --no-pdf-header-footer --print-to-pdf=<pdf> file://<fonte>`.
-- As pagelas levam só os três grupos de mistérios, sem os luminosos: gozosos à segunda e quinta, dolorosos à terça e sexta, gloriosos à quarta, sábado e domingo (Rita e Bernardo, 13-12-2026).
-- As três Ave-Marias do fim rezam-se pela fé, pela esperança e pela caridade (Bernardo, 13-12-2026). A imagem `img/como-rezar.jpg` do site ainda diz "pelas nossas intenções".
+- As pagelas e a página do site levam só os três grupos de mistérios, sem os luminosos: gozosos à segunda e quinta, dolorosos à terça e sexta, gloriosos à quarta, sábado e domingo (Rita e Bernardo, 13-12-2026).
+- As três Ave-Marias do fim rezam-se pela fé, pela esperança e pela caridade (Bernardo, 13-12-2026). A imagem `img/como-rezar.jpg` do site foi emendada no mesmo dia: a frase antiga tapou-se com a textura do fundo e escreveu-se a nova por cima, em EB Garamond.
 - Oficina: `oficina/como-fazer-um-terco.pdf`, o tutorial ilustrado para as meninas (os nós, a dezena de bolso e o terço, da cruz para cima; 59 contas: 6 de Pai-Nosso e 53 de Ave-Maria). Não está ligado a partir da loja. Gera-se com `python3 oficina/construir_tutorial.py` e imprime-se para PDF com o Chrome.
 
 ## Decisões (24-10-2026)
