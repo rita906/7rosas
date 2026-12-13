@@ -455,7 +455,7 @@ function desenhar(){
       const c = document.createElement('div'); c.className = 'st-modelo';
       const cores = CORES[base] || ['#dcc28f'];
       c.innerHTML = '<p class="nome"><i class="dot" style="background:' + (cores.length > 1 ? 'conic-gradient(' + cores.join(',') + ')' : cores[0]) + '"></i><span></span></p><ul></ul>';
-      c.querySelector('.nome span').textContent = base;
+      c.querySelector('.nome span').textContent = base === 'Arco-íris' ? 'Arco da Aliança' : base;
       pecas.forEach(p => {
         const n = porModelo[base][p[0]];
         const li = document.createElement('li'); li.innerHTML = '<b></b> <span></span>';
