@@ -226,6 +226,17 @@ function painelDados(chave) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const stock = ss.getSheetByName('Stock').getRange(2, 1, MODELOS.length, 4).getValues()
     .map(([modelo, total, vendidos, restam]) => ({ modelo, total: Number(total), vendidos: Number(vendidos), restam: Math.max(0, Number(restam)) }));
+  // Os terços contam-se pela folha Peças, a mesma que o site usa (Rita, 13-12-2026: «estes dois têm que estar interligados»):
+  // à venda é o que o site mostra; reservados são os que esperam pagamento.
+  const agoraP = Date.now(), todasPecas = lerPecas_();
+  stock.forEach(x => {
+    const [base, fmt] = x.modelo.split(' · ');
+    if (fmt !== 'Terço') return;
+    const daCor = todasPecas.filter(p => p.cor === base && p.foto);
+    x.restam = daCor.filter(p => livre_(p, agoraP)).length;
+    x.reservados = daCor.filter(p => p.estado === 'Reservado' && !livre_(p, agoraP)).length;
+    x.vendidos = daCor.filter(p => p.estado === 'Vendido').length;
+  });
 
   const enc = ss.getSheetByName('Encomendas');
   const n = primeiraVazia_(enc, C.numero) - 2;

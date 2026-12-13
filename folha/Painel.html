@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sete Rosas: o nosso negócio</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Karla:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* O mesmo livrinho de orações da loja: creme, pastel e dourado, tudo ao centro e com palavras de criança */
+/* As cores da loja, com uma letra simples e números alinhados, para se contar à primeira (Rita, 13-12-2026) */
 :root{
   --bg:#fdf9f3; --paper:#fffdf9; --ink:#4b4038; --muted:#85786b; --line:#ece2d3;
   --gold:#9a7843; --gold-soft:#d9c39b; --rose:#b56f7f; --blush:#f8e6e8; --sky:#e7eff8; --sage:#eef3e8; --honey:#fbf0d9;
-  --display:"IM Fell English", Georgia, serif; --body:"Karla", system-ui, sans-serif;
+  --display:"Inter", system-ui, sans-serif; --body:"Inter", system-ui, sans-serif;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;padding:0 16px}
+body{font-variant-numeric:tabular-nums;margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;padding:0 16px}
 .wrap{max-width:760px;margin:0 auto;padding:32px 0 72px;display:grid;gap:48px}
-h1,h2{font-family:var(--display);font-weight:400;margin:0;text-align:center}
+h1,h2{font-family:var(--display);font-weight:600;letter-spacing:-.01em;margin:0;text-align:center}
 h1{font-size:44px;color:var(--gold)}
 h2{font-size:30px}
 p{margin:0}
@@ -222,7 +222,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
     </div>
   </section>
 
-  <section data-v="inicio">
+  <section data-v="prevenda-antiga" hidden><!-- a pré-venda de novembro: já não há pré-vendas, só fornadas (13-12-2026) -->
     <div class="head"><p class="kicker">A fornada</p><h2>O que há para fazer</h2></div>
     <p class="lead" id="pvEstado"></p>
     <div class="card" id="pvTabela"><p class="loading">…</p></div>
@@ -246,7 +246,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
       </div>
       <p class="note" id="msgFeito" hidden></p>
     </div>
-    <div class="head"><p class="kicker">Prontos para enviar</p><h2>O que temos</h2></div>
+    <div class="head"><p class="kicker">O stock</p><h2>O que temos</h2></div>
     <div class="card" id="stock"><p class="loading">A contar as contas…</p></div>
   </section>
 
@@ -441,8 +441,10 @@ function desenhar(){
   const topo = document.createElement('div'); topo.className = 'st-total';
   topo.innerHTML = '<span class="n"></span><span class="t"></span><span class="det"></span>';
   topo.querySelector('.n').textContent = total;
-  topo.querySelector('.t').textContent = total === 1 ? 'peça pronta a enviar' : 'peças prontas a enviar';
-  topo.querySelector('.det').textContent = ST_PECAS.filter(p => totalPeca(p[0])).map(p => { const n = totalPeca(p[0]); return n + ' ' + (n === 1 ? p[1] : p[2]); }).join(' · ');
+  topo.querySelector('.t').textContent = total === 1 ? 'à venda no site' : 'à venda no site';
+  const reservados = dados.stock.reduce((t, x) => t + (x.reservados || 0), 0);
+  topo.querySelector('.det').textContent = ST_PECAS.filter(p => totalPeca(p[0])).map(p => { const n = totalPeca(p[0]); return n + ' ' + (n === 1 ? p[1] : p[2]); }).join(' · ') +
+    (reservados ? ' · mais ' + reservados + ' reservado' + (reservados > 1 ? 's' : '') + ' à espera de pagamento' : '');
   st.appendChild(topo);
   if (!total) { st.insertAdjacentHTML('beforeend', '<p class="empty">Ainda não há nada pronto. Juntem aqui em cima o que já fizeram.</p>'); }
   else {
