@@ -578,7 +578,7 @@ function doPost(e) {
   if (corpo.tipo === 'checkout') return checkout_(corpo);
   if (corpo.tipo === 'espera') return espera_(corpo);
   if (corpo.tipo === 'pdf') return pedirPdf_(corpo);
-  if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t));
+  if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t, corpo.cor));
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let p, numero, texto, total, especiais;
@@ -1104,8 +1104,10 @@ function pedirPdf_(corpo) {
 // O botão do email abre o site com o número do pedido e a assinatura (o email não vai no endereço), e é o site que
 // pede a entrada na lista. Abrir o link, só por si, não põe ninguém na lista: há programas de email que abrem os links sozinhos.
 // Não é uma página do Apps Script porque essas falham a quem tem várias contas Google abertas no browser.
-// Sem cor escolhida, fica em «Qualquer cor»; quem já lá está à espera não entra duas vezes.
-function entrarNaEspera_(id, t) {
+// No site a pessoa escolhe o terço que quer, uma das cores ou «Qualquer cor» (Rita, 13-12-2026); sem cor (página antiga
+// ainda aberta), fica em «Qualquer cor». Quem já está à espera dessa mesma cor não entra duas vezes.
+function entrarNaEspera_(id, t, corPedida) {
+  const cor = BASES.includes(String(corPedida)) ? String(corPedida) : SEM_COR;
   const linha = Math.floor(Number(id));
   if (!(linha >= 2)) return { ok: false };
   const email = String(folhaPdf_().getRange(linha, PDFS.email).getValue() || '').trim().toLowerCase();
@@ -1115,8 +1117,8 @@ function entrarNaEspera_(id, t) {
   try {
     const f = folhaEspera_();
     const n = primeiraVazia_(f, ESPERA.cor) - 2;
-    const ja = n > 0 && f.getRange(2, 1, n, 5).getValues().some(r => String(r[3]).trim().toLowerCase() === email && !r[4]);
-    if (!ja) f.getRange(n + 2, 1, 1, 6).setValues([[new Date(), SEM_COR, '', email, '', new Date()]]);
+    const ja = n > 0 && f.getRange(2, 1, n, 5).getValues().some(r => String(r[3]).trim().toLowerCase() === email && String(r[1]) === cor && !r[4]);
+    if (!ja) f.getRange(n + 2, 1, 1, 6).setValues([[new Date(), cor, '', email, '', new Date()]]);
     const g = folhaPdf_();
     if (!g.getRange(linha, PDFS.espera).getValue()) g.getRange(linha, PDFS.espera).setValue(new Date());
   } finally { lock.releaseLock(); }

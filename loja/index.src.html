@@ -497,6 +497,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <p class="ornament">✠</p>
     <h2 id="t-obg">Obrigada!</h2>
     <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e as orações do terço em PDF.</p>
+    <div class="chips" id="obgCores" role="group" aria-label="O terço que gostavas" hidden style="margin:14px 0"></div>
     <button type="button" class="btn" id="obgBt">Fechar</button>
   </div>
 </div>
@@ -668,12 +669,12 @@ async function comprar(){
 
 $("espera").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("eErro"),bt=$("eBt");
-  const nome=$("eNome").value.trim(),email=$("eEmail").value.trim(),cor=corEspera;
-  const falta=[];if(!cor)falta.push("a cor");if(!nome)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("eAut").checked)falta.push("autorizares o tratamento dos dados");
+  const quem=$("eNome").value.trim(),email=$("eEmail").value.trim(),cor=corEspera;
+  const falta=[];if(!cor)falta.push("a cor");if(!quem)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("eAut").checked)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;return}
   err.hidden=true;bt.disabled=true;bt.textContent="A guardar…";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome,email,consentimento:true})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome:quem,email,consentimento:true})});
     const j=await r.json();if(!j.ok)throw new Error("erro");
     $("eOk").textContent="Ficaste na lista do "+nome(cor)+". Avisamos-te por email quando sair a próxima fornada.";$("eOk").hidden=false;
     $("eNome").value="";$("eEmail").value="";$("eAut").checked=false;
@@ -697,12 +698,22 @@ $("pdf").addEventListener("submit",async e=>{
 });
 
 // O botão «Quero ficar na lista de espera» do email do PDF traz ?lista=<n.º do pedido>&t=<assinatura>
+// A pessoa escolhe primeiro o terço que quer (uma das cores ou qualquer cor), e só depois entra na lista (Rita, 13-12-2026)
 (function(){const q=new URLSearchParams(location.search);if(!q.get("lista"))return;
   const id=q.get("lista"),t=q.get("t")||"";history.replaceState(null,"",location.pathname);
-  const dizer=m=>{$("obgTxt").textContent=m;$("obrigada").hidden=false};
-  fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"lista",id,t})}).then(r=>r.json())
-    .then(j=>dizer(j.ok?"Já estás na lista de espera. Avisamos-te por email no dia em que sair a próxima fornada.":"Este link já não é válido. Pede o PDF outra vez, mais abaixo nesta página."))
-    .catch(()=>dizer("Não conseguimos guardar. Abre outra vez o botão do email daqui a um minuto."));
+  const box=$("obgCores"),bt=$("obgBt");let cor=null;
+  const dizer=m=>{$("obgTxt").textContent=m;box.hidden=true;bt.textContent="Fechar";bt.disabled=false;bt.onclick=()=>{$("obrigada").hidden=true}};
+  const chips=()=>{box.innerHTML="";CORES.concat([{id:"Qualquer cor",pt:null}]).forEach(c=>chip(box,c.pt?c:null,cor===c.id,[c.pt?nome(c.id):c.id],()=>{cor=c.id;chips()}))};
+  $("t-obg").textContent="Que terço gostavas?";
+  $("obgTxt").textContent="Escolhe a cor e avisamos-te por email no dia em que sair a próxima fornada.";
+  box.hidden=false;chips();bt.textContent="Pôr-me na lista de espera";$("obrigada").hidden=false;
+  bt.onclick=()=>{
+    if(!cor){$("obgTxt").textContent="Toca primeiro na cor do terço que queres.";return}
+    bt.disabled=true;bt.textContent="A guardar…";
+    fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"lista",id,t,cor})}).then(r=>r.json())
+      .then(j=>{$("t-obg").textContent=j.ok?"Obrigada!":"Link inválido";dizer(j.ok?"Já estás na lista de espera"+(cor==="Qualquer cor"?"":" do "+nome(cor))+". Avisamos-te por email no dia em que sair a próxima fornada.":"Este link já não é válido. Pede o PDF outra vez, mais abaixo nesta página.")})
+      .catch(()=>{bt.disabled=false;bt.textContent="Pôr-me na lista de espera";$("obgTxt").textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto."});
+  };
 })();
 
 // Volta do pagamento: ?pago=<sessão> confirma no servidor e agradece; ?cancelado=1 explica
@@ -718,7 +729,8 @@ if(qs.get("pago")){
   $("erro").textContent="O pagamento não chegou ao fim. Podes tentar outra vez enquanto o terço estiver livre.";$("erro").hidden=false;
   history.replaceState(null,"",location.pathname+"#comprar");
 }
-$("obgBt").onclick=()=>{$("obrigada").hidden=true};
+// o botão do email da lista de espera já pôs o seu (escolher a cor); nos outros casos, o botão só fecha
+if(!$("obgBt").onclick)$("obgBt").onclick=()=>{$("obrigada").hidden=true};
 // Transferência (13-12-2026): o terço fica guardado 24 horas, e o IBAN aparece aqui e segue por email
 function mostrarTransferencia(t){
   $("obgTxt").innerHTML="";
