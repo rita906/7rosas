@@ -65,7 +65,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* primeiro ecrã */
 .topo{display:grid;gap:14px;justify-items:center}
-.foto{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:22px;display:block}
+/* a fotografia do topo: o terço inteiro, ao alto, com a cruz para baixo, e a desvanecer para o fundo da página nos cantos (13-12-2026) */
+.foto{width:min(100%,400px);height:auto;aspect-ratio:3/4;object-fit:cover;display:block;
+  -webkit-mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 52% 52% at 50% 50%,#000 62%,transparent 100%)}
 .topo .sub{font-size:18px;color:var(--muted);max-width:28em;text-wrap:pretty}
 .selos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;font-size:14px;color:var(--ink)}
 .selos span::before{content:"✓ ";color:var(--green);font-weight:700}
