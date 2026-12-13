@@ -32,6 +32,7 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - O envio do PDF pára quando sobram menos de 20 emails na quota diária da Google, para não faltarem os emails das encomendas.
 - Trocas e devoluções, nas Perguntas do site: 14 dias para desistir a contar da receção, mais 14 para enviar o terço; o envio de volta é por conta do cliente (a lei só o permite porque o site o diz antes da compra, artigo 13.º, n.º 2, do Decreto-Lei n.º 24/2014); devolve-se tudo o que foi pago, portes de ida incluídos, em 14 dias, pelo mesmo meio (artigo 12.º); os pedidos personalizados não têm devolução (artigo 17.º, n.º 1, alínea c). Com defeito, arranja-se ou troca-se sem custos para o cliente.
 - No arco-íris, o site avisa que as cores variam de terço para terço, consoante as contas disponíveis.
+- A loja vende por cor com uma fotografia de exemplo: no painel, ao pôr um terço na loja diz-se quantos iguais há, e entram todos com a mesma fotografia. No site aparecem num só cartão, com quantos restam e os botões − e + para levar mais do que um. Um terço fotografado sozinho continua a ter o seu cartão. As fotografias do site passaram a ser as dos terços com as cruzes novas.
 
 ## Por fazer
 - Apontar seterosas.pt para o GitHub Pages na dominios.pt (a gestão de DNS não guardava a 24-10-2026).

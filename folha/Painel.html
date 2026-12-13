@@ -277,6 +277,8 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
       <p class="passo">A fotografia</p>
       <input type="file" id="ficheiroFoto" accept="image/*">
       <img class="foto-prev" id="prevFoto" alt="" hidden>
+      <p class="passo">Quantos iguais a este <span style="font-weight:400">(entram todos com esta fotografia)</span></p>
+      <input type="number" id="quantasFoto" min="1" max="30" value="1" inputmode="numeric" style="max-width:120px">
       <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btFoto">Pôr na loja</button></div>
       <p class="note" id="msgFoto" hidden></p>
     </div>
@@ -799,8 +801,10 @@ $('btFoto').onclick = async () => {
   if (bt.disabled) return; bt.disabled = true; bt.textContent = 'A guardar…'; msg.hidden = true;
   try {
     const novo = novoFoto === 'Acabou de ser feito';
-    lojaD = await servidor('juntarPeca', { cor: corFoto, foto: fotoDados, novo, quem: novo ? quemFoto : '' });
-    msg.textContent = 'Está na loja: terço ' + corFoto + '.' + (novo && quemFoto ? ' ' + quemFoto + ' tem mais 1,00 € a receber.' : '');
+    const quantas = Math.min(30, Math.max(1, Math.floor(Number($('quantasFoto').value) || 1)));
+    lojaD = await servidor('juntarPeca', { cor: corFoto, foto: fotoDados, novo, quem: novo ? quemFoto : '', quantas });
+    msg.textContent = 'Está na loja: ' + (quantas > 1 ? quantas + ' terços ' : 'terço ') + corFoto + '.' + (novo && quemFoto ? ' ' + quemFoto + ' tem mais ' + quantas + ',00 € a receber.' : '');
+    $('quantasFoto').value = 1;
     msg.hidden = false; fotoDados = ''; $('ficheiroFoto').value = ''; $('prevFoto').hidden = true;
     limparCorFoto(); limparNovoFoto(); limparQuemFoto(); $('quemFotoBox').hidden = true;
     desenharLoja(); carregar();

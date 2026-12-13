@@ -993,14 +993,16 @@ function juntarPeca(chave, p) {
     const f = folhaPecas_();
     const linha = primeiraVazia_(f, PECAS.id);
     const id = linha - 1;
+    // Vários terços iguais entram de uma vez com a mesma fotografia (13-12-2026): a loja mostra-os num só cartão, com a quantidade
+    const n = Math.min(30, Math.max(1, Math.floor(Number(p.quantas) || 1)));
     const ficheiro = pasta.createFile(Utilities.newBlob(bytes, 'image/jpeg', `terco-${id}-${cor}.jpg`));
     ficheiro.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     const quem = String(p.quem || '').trim().slice(0, 40);
-    f.getRange(linha, 1, 1, 9).setValues([[id, new Date(), cor, quem, ficheiro.getId(), 'Disponível', '', '', '']]);
+    f.getRange(linha, 1, n, 9).setValues(Array.from({ length: n }, (_, i) => [id + i, new Date(), cor, quem, ficheiro.getId(), 'Disponível', '', '', '']));
     if (p.novo) {
       lock.releaseLock();
-      if (quem) registarFeitos(chave, { quem, formato: 'Terço', modelo: cor, qtd: 1 });
-      else definirProntos(chave, `${cor} · Terço`, (lerStock_()[`${cor} · Terço`] || 0) + 1);
+      if (quem) registarFeitos(chave, { quem, formato: 'Terço', modelo: cor, qtd: n });
+      else definirProntos(chave, `${cor} · Terço`, (lerStock_()[`${cor} · Terço`] || 0) + n);
       return lojaPainel(chave);
     }
   } finally { try { lock.releaseLock(); } catch (e) {} }

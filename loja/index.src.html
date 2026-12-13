@@ -83,13 +83,18 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .chip:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .pecas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .peca{appearance:none;font:inherit;color:inherit;background:var(--bg);border:2px solid transparent;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;position:relative;display:grid;text-align:left}
-.peca img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.peca img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--line)}
 .peca .leg{padding:8px 10px 10px;display:grid;line-height:1.25}
 .peca .leg b{font-family:var(--display);font-weight:400;font-size:18px}
 .peca .leg span{font-size:13px;color:var(--muted)}
 .peca.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}
 .peca .visto{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,253,249,.9);border:1.5px solid var(--gold-soft);display:grid;place-items:center;color:transparent;font-weight:700}
 .peca.on .visto{background:var(--gold);border-color:var(--gold);color:#fff}
+.peca.on .visto.n{font-size:15px}
+.qtd{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 0 2px}
+.qtd button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);background:var(--paper);font:inherit;font-size:22px;line-height:1;color:var(--gold);cursor:pointer}
+.qtd button:disabled{opacity:.35;cursor:default}
+.qtd b{min-width:22px;text-align:center;font-size:18px}
 .peca:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .lupa{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,253,249,.9);border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .vazio{color:var(--muted);font-style:italic}
@@ -217,7 +222,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
 <div class="wrap">
   <header class="topo" id="topo">
-    <img class="foto" src="img/fotos/terco-6088.jpg" alt="Terço arco-íris feito à mão, com contas de várias cores e cruz de madeira" width="720" height="960">
+    <img class="foto" src="img/fotos/terco-arco-iris.jpg" alt="Terço arco-íris feito à mão, com contas de várias cores e cruz de madeira" width="720" height="960">
     <h1>Terços feitos à mão por sete irmãs</h1>
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
     <div class="selos"><span>Portes incluídos</span><span>Chega em até 5 dias úteis</span><span>Pagas com MB WAY</span></div>
@@ -230,7 +235,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p class="resta" id="resta">&nbsp;</p>
       <div class="barra" aria-hidden="true"><i id="barra" style="width:100%"></i></div>
     </div>
-    <p class="hint">Cada terço é único e tem a sua fotografia. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. No arco-íris, as cores variam de terço para terço, consoante as contas disponíveis.</p>
+    <p class="hint">A fotografia mostra um terço de cada cor. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. No arco-íris, as cores variam de terço para terço, consoante as contas disponíveis.</p>
     <div class="chips" id="chips" role="group" aria-label="Filtrar por cor"></div>
     <div class="pecas" id="pecas"></div>
     <p class="vazio" id="vazio" hidden></p>
@@ -287,10 +292,10 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p>Às vezes um nó fica mais gordo ou uma conta mais torta. Não o escondemos: é a marca de quem os fez. Nenhum sai igual a outro.</p>
     </div>
     <div class="galeria" role="list" aria-label="Fotografias dos nossos terços">
-      <img role="listitem" src="img/fotos/terco-6088.jpg" alt="Terço arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-6089.jpg" alt="Terço azul e branco em forma de coração" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-6090.jpg" alt="Terço rosa e branco com cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-6087.jpg" alt="Terço em tons de laranja e castanho" loading="lazy" width="720" height="960">
+      <img role="listitem" src="img/fotos/terco-arco-iris-aberto.jpg" alt="Terço arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960">
+      <img role="listitem" src="img/fotos/terco-manto-de-maria.jpg" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="720" height="960">
+      <img role="listitem" src="img/fotos/terco-rosa-de-lisieux.jpg" alt="Terço Rosa de Lisieux, em rosa e branco, com cruz de madeira" loading="lazy" width="720" height="960">
+      <img role="listitem" src="img/fotos/terco-carmelo.jpg" alt="Terço Carmelo, em tons de castanho e creme, com cruz de madeira" loading="lazy" width="720" height="960">
       <img role="listitem" src="img/fotos/terco-6001.jpg" alt="Mãos de criança a enfiar as contas no cordel" loading="lazy" width="720" height="960">
       <img role="listitem" src="img/fotos/terco-5999.jpg" alt="Caixa com as contas coloridas que usamos" loading="lazy" width="720" height="960">
     </div>
@@ -302,7 +307,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <h2 id="t-recebes">O que recebes</h2>
     </div>
     <ul class="recebes">
-      <li>O terço que escolheste na fotografia, feito à mão, com cinco dezenas e a cruz (as cruzes e as contas podem variar ligeiramente)</li>
+      <li>Um terço da cor que escolheste, feito à mão, com cinco dezenas e a cruz (as cruzes e as contas podem variar ligeiramente)</li>
       <li>A pagela de como rezar o terço, com os mistérios e as orações</li>
       <li>Envio por CTT incluído no preço, em até 5 dias úteis</li>
     </ul>
@@ -483,17 +488,31 @@ function desenhar(){
   }
   const box=$("pecas");box.innerHTML="";
   const lista=(loja.aberta&&loja.pecas||[]).filter(p=>!filtro||p.cor===filtro);
-  lista.forEach(p=>{
-    const on=sel.includes(p.id);
+  // Os terços iguais (a mesma cor e a mesma fotografia) aparecem num só cartão, com quantos restam e a quantidade a levar
+  const grupos=[];lista.forEach(p=>{let g=grupos.find(x=>x.foto===p.foto&&x.cor===p.cor);if(!g){g={ps:[],foto:p.foto,cor:p.cor};grupos.push(g)}g.ps.push(p)});
+  grupos.forEach(g=>{
+    const p=g.ps[0], varios=g.ps.length>1, k=g.ps.filter(x=>sel.includes(x.id)).length, on=k>0;
+    const livres=()=>g.ps.filter(x=>!sel.includes(x.id));
     const b=document.createElement("button");b.type="button";b.className="peca"+(on?" on":"");b.setAttribute("aria-pressed",on);
     b.innerHTML='<img alt="" loading="lazy"><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
-    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+p.cor+", n.º "+p.id;
-    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent="n.º "+p.id+" · 20 €";
-    b.onclick=()=>{sel=on?sel.filter(x=>x!==p.id):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
+    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+p.cor+(varios?"":", n.º "+p.id);
+    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent=(varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
+    if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
+    b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
     const w=document.createElement("div");w.style.position="relative";w.append(b);
-    const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço n.º "+p.id);
+    const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço "+p.cor);
     l.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
-    l.onclick=()=>verGrande(p);w.append(l);box.appendChild(w);
+    l.onclick=()=>verGrande(livres()[0]||p);w.append(l);
+    if(varios&&on){
+      const q=document.createElement("div");q.className="qtd";q.setAttribute("role","group");q.setAttribute("aria-label","Quantos terços "+p.cor);
+      q.innerHTML='<button type="button" aria-label="Menos um">−</button><b></b><button type="button" aria-label="Mais um">+</button>';
+      q.querySelector("b").textContent=k;const [menos,mais]=q.querySelectorAll("button");
+      menos.onclick=()=>{const u=g.ps.filter(x=>sel.includes(x.id)).pop();sel=sel.filter(x=>x!==u.id);atualizar()};
+      mais.disabled=!livres().length||sel.length>=6;
+      mais.onclick=()=>{const x=livres()[0];if(x&&sel.length<6){sel=[...sel,x.id];atualizar()}};
+      w.append(q);
+    }
+    box.appendChild(w);
   });
   const v=$("vazio");
   v.hidden=!(loja.aberta&&loja.pecas&&!lista.length);
