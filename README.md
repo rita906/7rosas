@@ -50,7 +50,7 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 
 ## Transferência e devoluções (13-12-2026, Rita)
 
-- Por agora paga-se só por transferência para a conta da Azimute (`METODO` em `folha/Codigo.gs`). A Stripe da Azimute avisa o TOP Club de cada pagamento, e o MB WAY só volta quando o TOP Club ignorar a marca `sete_rosas` (pedido ao João).
+- Quem compra escolhe entre MB WAY (Stripe da Azimute) e transferência para a conta da Azimute (`METODOS` em `folha/Codigo.gs`). O MB WAY voltou na noite de 13-12-2026, depois de o João pôr o TOP Club e o TOP Biz a ignorar os pagamentos com a marca `sete_rosas`; o teste da Rita com MB WAY não abriu acesso nenhum, e foi devolvido. Uma página antiga, sem a escolha, compra por transferência.
 - Cada reserva gera logo o número da encomenda, que vai no descritivo e no assunto do email. O comprovativo manda-se em resposta a esse email, porque a conta de quem paga pode estar noutro nome. A vigia procura-o no Gmail da Rita e avisa-a.
 - Nada se cancela sozinho: às 24 horas a Rita recebe um email, e só ela cancela, no botão «Cancelar a encomenda» do painel.
 - Uma devolução: o dinheiro só se devolve quando o terço chega de volta. Nesse dia, o terço volta a contar no stock: na folha Peças, o estado volta a «Disponível» e limpam-se a sessão e a encomenda.
