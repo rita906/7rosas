@@ -268,11 +268,11 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
   </section>
 
   <section data-v="loja">
-    <div class="head"><p class="kicker">Cada terço é único</p><h2>Fotografar um terço</h2></div>
-    <p class="lead">A fotografia é o que a família vê e compra. Tira-a com luz do dia, com o terço inteiro à vista.</p>
+    <div class="head"><p class="kicker">Para a fornada</p><h2>Pôr terços na loja</h2></div>
+    <p class="lead">Uma fotografia para cada grupo de terços iguais, e quantos são. Tira-a com luz do dia, com o terço inteiro à vista.</p>
     <div class="card feito">
       <p class="passo">A cor</p><div class="quem" id="corFoto" aria-label="A cor"></div>
-      <p class="passo">Este terço</p><div class="quem" id="novoFoto" aria-label="Este terço"></div>
+      <p class="passo">Estes terços</p><div class="quem" id="novoFoto" aria-label="Estes terços"></div>
       <div id="quemFotoBox"><p class="passo">Quem fez <span style="font-weight:400">(se quiseres)</span></p><div class="quem" id="quemFoto" aria-label="Quem fez"></div></div>
       <p class="passo">A fotografia</p>
       <input type="file" id="ficheiroFoto" accept="image/*">
@@ -375,7 +375,7 @@ function seletorQuem(box, escolher, opcoes = PESSOAS){
   const outro = document.createElement('input'); outro.placeholder = 'Nome'; outro.hidden = true; outro.maxLength = 40;
   const marcar = alvo => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === alvo));
   opcoes.forEach(nome => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.setAttribute('aria-pressed', 'false');
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = nome === 'Arco-íris' ? 'Arco da Aliança' : nome; b.setAttribute('aria-pressed', 'false');
     b.onclick = () => {
       marcar(b);
       if (nome === 'Outro') { outro.hidden = false; outro.focus(); escolher(outro.value.trim()); }
@@ -746,7 +746,7 @@ function desenharLoja(){
   $('lojaEstado').textContent = L.aberta ? 'A fornada está à venda' : 'A fornada está fechada';
   $('btAbrir').textContent = L.aberta ? 'Fechar a fornada' : 'Abrir a fornada';
   if (document.activeElement !== $('lojaProxima')) $('lojaProxima').value = L.proxima || '';
-  $('lojaPag').textContent = L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
+  $('lojaPag').textContent = L.metodo === 'transferencia' ? 'Paga-se por transferência para a conta da Azimute.' : L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
   $('lojaChave').hidden = L.stripe === 'real';   // com a chave de teste, o campo continua à vista para se pôr a real
   const box = $('pecasP'); box.innerHTML = '';
   const vis = L.pecas.filter(p => p.estado !== 'Retirado').reverse();
@@ -788,7 +788,7 @@ $('btChave').onclick = async () => {
   finally { $('btChave').disabled = false; $('btChave').textContent = 'Ligar o pagamento'; }
 };
 const limparCorFoto = seletorQuem($('corFoto'), q => corFoto = q, CORES_LOJA);
-const limparNovoFoto = seletorQuem($('novoFoto'), q => { novoFoto = q; $('quemFotoBox').hidden = q !== 'Acabou de ser feito'; }, ['Acabou de ser feito', 'Já estava no stock']);
+const limparNovoFoto = seletorQuem($('novoFoto'), q => { novoFoto = q; $('quemFotoBox').hidden = q !== 'Acabaram de ser feitos'; }, ['Acabaram de ser feitos', 'Já estavam no stock']);
 const limparQuemFoto = seletorQuem($('quemFoto'), q => quemFoto = q);
 $('quemFotoBox').hidden = true;
 // A fotografia encolhe no telemóvel antes de seguir: 1400 píxeis no lado maior chegam para a loja
@@ -805,11 +805,11 @@ $('ficheiroFoto').onchange = () => {
 };
 $('btFoto').onclick = async () => {
   const msg = $('msgFoto'), bt = $('btFoto');
-  const falta = !corFoto ? 'a cor' : !novoFoto ? 'se acabou de ser feito' : !fotoDados ? 'a fotografia' : '';
+  const falta = !corFoto ? 'a cor' : !novoFoto ? 'se acabaram de ser feitos' : !fotoDados ? 'a fotografia' : '';
   if (falta) { msg.textContent = 'Falta escolher ' + falta + '.'; msg.hidden = false; return; }
   if (bt.disabled) return; bt.disabled = true; bt.textContent = 'A guardar…'; msg.hidden = true;
   try {
-    const novo = novoFoto === 'Acabou de ser feito';
+    const novo = novoFoto === 'Acabaram de ser feitos';
     const quantas = Math.min(30, Math.max(1, Math.floor(Number($('quantasFoto').value) || 1)));
     lojaD = await servidor('juntarPeca', { cor: corFoto, foto: fotoDados, novo, quem: novo ? quemFoto : '', quantas });
     msg.textContent = 'Está na loja: ' + (quantas > 1 ? quantas + ' terços ' : 'terço ') + corFoto + '.' + (novo && quemFoto ? ' ' + quemFoto + ' tem mais ' + quantas + ',00 € a receber.' : '');

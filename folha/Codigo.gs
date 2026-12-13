@@ -1116,6 +1116,7 @@ function lojaPainel(chave) {
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim', proxima: props.getProperty('LOJA_PROXIMA') || '',
     stripe: sk ? (sk.startsWith('sk_live') || sk.startsWith('rk_live') ? 'real' : 'teste') : '',
+    metodo: METODO,
     esperaPorCor: porCor, esperaTotal: espera.filter(e => !e.avisado).length,
     pecas: lerPecas_().map(p => ({ id: p.id, cor: p.cor, quem: p.quem, foto: fotoUrl_(p.foto), estado: p.estado, encomenda: p.encomenda.split('|')[0] }))
   };
