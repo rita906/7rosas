@@ -7,6 +7,7 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Loja: `index.html`, gerado por `python3 construir.py` a partir de `loja/index.src.html`. Publicada no GitHub Pages com o domínio seterosas.pt (ficheiro CNAME).
 - Encomendas, stock, custos, pedidos e opiniões: Google Sheet "Sete Rosas: gestão", com o código em `folha/` (Apps Script). O código copia-se para o editor da folha e publica-se como app web (versão nova a cada mudança).
 - Back office: a página Painel servida pela app web, com chave. O link está em PAINEL-PRIVADO.txt, que não vai para o GitHub.
+- Painel novo em seterosas.pt/painel (Rita, 13-12-2026), porque o do Apps Script dava problemas no telemóvel e não se atualizava sozinho: gera-se de `folha/Painel.html` com `python3 construir.py` (pasta `painel/`), entra-se com a conta Google, e o servidor só responde a contas da lista `PAINEL_EMAILS` em `folha/Codigo.gs`, conferindo o token com a Google. Atualiza-se de minuto a minuto e quando se volta à página. O ID de cliente OAuth vai em `PAINEL_CLIENT_ID`, nos dois ficheiros; enquanto estiver vazio, ninguém entra. O painel antigo continua a funcionar até o novo estar ligado. Na secção da loja, a lista de espera mostra os terços a fazer por cor e quem pediu o quê.
 - Pagela impressa: `loja/pagela-a6-frente-e-verso.pdf`, um só cartão A6 frente e verso (mistérios / como rezar), que segue com o terço. Fonte em `loja/pagela-a6.src.html` (Rita e Bernardo, 13-12-2026).
 - Ficheiro para a gráfica: `loja/pagela-a6-grafica-com-sangria.pdf`, 111 x 154 mm (o A6 de 105 x 148 mm com 3 mm de sangria a toda a volta, sem marcas de corte, cores em RGB). Gera-se da mesma fonte, com `?sangria` no fim do endereço.
 - Pagela do email: `pagela-como-rezar-o-terco.pdf` (4 páginas A5: as duas faces da pagela impressa, as orações em português e as orações em latim), anexada ao email de confirmação a partir do ramo `main`. Fonte em `loja/pagela.src.html`.
@@ -45,9 +46,9 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Faturação manual (Rita, 13-12-2026): a fatura não é automática. Na compra pergunta-se «Quero fatura com contribuinte»; quem marca dá o NIF (9 algarismos) e, se quiser, o nome na fatura. Ficam na encomenda (colunas NIF e Nome na fatura), aparecem no painel e no email que a Rita recebe, e é ela que emite a fatura, à mão. Quem não pede fica como consumidor final.
 
 ## Por fazer
-- Apontar seterosas.pt para o GitHub Pages na dominios.pt (a gestão de DNS não guardava a 24-10-2026).
 - Números de MB WAY e WhatsApp; atividade e faturas (falar com o contabilista).
-- Passar a folha e a app para 7rosas@gmail.com e o domínio para titular próprio.
+- Criar o info@seterosas.pt (Rita, 13-12-2026), em vez do 7rosas@gmail.com que nunca chegou a existir: o DNS do domínio está no Cloudflare, sem email nenhum; liga-se o reencaminhamento de email do Cloudflare (gratuito) para a caixa da Rita, e cria-se uma conta Google com esse endereço («Usar o meu endereço de email atual»). Essa conta entra na lista do painel (`PAINEL_EMAILS` em `folha/Codigo.gs`), e é a que a Rita e as meninas usam no computador. Enviar como info@ pede uma caixa a sério (Google Workspace, cerca de 7 € por mês); para receber e entrar no painel não é preciso. Falta a Rita entrar no Cloudflare. Depois, passar para lá a folha e a app, e o domínio para titular próprio.
+- Limpar os repetidos da lista de espera: a 13-12-2026 havia 110 linhas e 46 pedidos reais (o site guardava mas dizia «Não conseguimos guardar», e as pessoas tentavam outra vez). Juntar numa linha por pessoa e cor, com quantidade 1, e tirar o teste rita+teste. A Rita decidiu deixar para depois.
 
 ## Transferência e devoluções (13-12-2026, Rita)
 

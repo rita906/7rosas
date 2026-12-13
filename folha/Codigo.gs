@@ -574,6 +574,7 @@ function pedidoPersonalizado_(p) {
 // ou {tipo: 'pedido', nome, email, tel, mensagem} para um pedido personalizado
 function doPost(e) {
   const corpo = JSON.parse(e.postData.contents);
+  if (corpo.tipo === 'painel') return painelPedido_(corpo);
   if (corpo.tipo === 'pedido') return pedidoPersonalizado_(corpo);
   if (corpo.tipo === 'checkout') return checkout_(corpo);
   if (corpo.tipo === 'espera') return espera_(corpo);
@@ -1152,6 +1153,49 @@ function entrarNaEspera_(id, t, corpo) {
   return { ok: true };
 }
 
+// ─── O painel em seterosas.pt/painel, com a conta Google (Rita, 13-12-2026) ───
+// O painel saiu do Apps Script porque no telemóvel dava problemas e não se atualizava sozinho. A página (painel/ no site)
+// não tem dados: entra-se com «Entrar com Google», e cada pedido traz o token da Google, que aqui se confere com a própria
+// Google (o destinatário tem de ser o nosso ID de cliente e o email tem de estar em PAINEL_EMAILS). Sem isso, não se devolve nada.
+// Para dar acesso a alguém, junta-se o email aqui e publica-se o servidor.
+const PAINEL_EMAILS = ['rita@azimutetotal.pt'];
+const PAINEL_CLIENT_ID = '';   // o ID de cliente OAuth «Sete Rosas: painel» (Google Cloud); vazio, ninguém entra
+const PAINEL_FUNCOES = { painelDados, lojaPainel, registarFeitos, marcarEncomenda, lojaAbrir, tirarPeca, pagarA, novaCompra,
+  mostrarOpiniao, marcarPedido, juntarPeca, guardarStripe, editarCompra, definirProntos, cancelarEncomenda, avisarEspera,
+  apagarFeito, apagarCompra };
+
+// Devolve o email da conta, se o token é da Google, para o nosso painel, ainda válido, e de uma conta autorizada
+function contaPainel_(token) {
+  token = String(token || '');
+  if (!PAINEL_CLIENT_ID || token.length < 100) return '';
+  const cache = CacheService.getScriptCache();
+  const k = 'tok:' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  const visto = cache.get(k);
+  if (visto) return visto;
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return '';
+  const t = JSON.parse(r.getContentText());
+  const email = String(t.email || '').toLowerCase();
+  const falta = Number(t.exp) * 1000 - Date.now();
+  if (t.aud !== PAINEL_CLIENT_ID || String(t.email_verified) !== 'true' || !(falta > 0) ||
+      !/^(https:\/\/)?accounts\.google\.com$/.test(String(t.iss)) || !PAINEL_EMAILS.includes(email)) return '';
+  cache.put(k, email, Math.max(1, Math.min(300, Math.floor(falta / 1000))));
+  return email;
+}
+
+function painelPedido_(corpo) {
+  const email = contaPainel_(corpo.token);
+  if (!email) return json_({ ok: false, erro: 'sessao' });
+  const fn = PAINEL_FUNCOES[String(corpo.fn)];
+  if (!fn || !Object.prototype.hasOwnProperty.call(PAINEL_FUNCOES, String(corpo.fn))) return json_({ ok: false, erro: 'funcao' });
+  try {
+    return json_({ ok: true, r: fn(chave_(), ...(Array.isArray(corpo.args) ? corpo.args : [])) });
+  } catch (err) {
+    console.error(err);
+    return json_({ ok: false, erro: String(err && err.message || err) });
+  }
+}
+
 // ─── O que o painel chama ───
 function lojaPainel(chave) {
   confirmar_(chave);
@@ -1159,7 +1203,15 @@ function lojaPainel(chave) {
   const f = folhaEspera_();
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
   const espera = n > 0 ? f.getRange(2, 1, n, 7).getValues().filter(r => r[1] && !r[4])
-    .map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]).trim().toLowerCase(), q: qtdEspera_(r[6]) })) : [];
+    .map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]).trim().toLowerCase(), q: qtdEspera_(r[6]),
+      data: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Europe/Lisbon', 'dd-MM-yyyy') : '' })) : [];
+  // Quem está à espera, uma pessoa por email, com tudo o que pediu, para a Rita planear a fornada (13-12-2026)
+  const porPessoa = {};
+  espera.forEach(e => {
+    const p = porPessoa[e.email] || (porPessoa[e.email] = { nome: '', email: e.email, data: e.data, itens: {} });
+    if (e.nome && !p.nome) p.nome = e.nome;
+    p.itens[e.cor] = (p.itens[e.cor] || 0) + e.q;
+  });
   // Por cor: quantos terços se pedem e quantas pessoas os pedem
   const porCor = {}, pessoasPorCor = {};
   BASES.concat([SEM_COR]).forEach(b => {
@@ -1172,7 +1224,9 @@ function lojaPainel(chave) {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim', proxima: props.getProperty('LOJA_PROXIMA') || '',
     stripe: sk ? (sk.startsWith('sk_live') || sk.startsWith('rk_live') ? 'real' : 'teste') : '',
     metodo: METODO,
-    esperaPorCor: porCor, esperaPessoasPorCor: pessoasPorCor, esperaTotal: new Set(espera.map(e => e.email)).size,
+    esperaPorCor: porCor, esperaPessoasPorCor: pessoasPorCor,
+    esperaPessoas: Object.keys(porPessoa).map(k => ({ nome: porPessoa[k].nome, email: k, data: porPessoa[k].data,
+      itens: Object.keys(porPessoa[k].itens).map(c => ({ cor: c, q: porPessoa[k].itens[c] })) })), esperaTotal: new Set(espera.map(e => e.email)).size,
     pecas: lerPecas_().map(p => ({ id: p.id, cor: p.cor, quem: p.quem, foto: fotoUrl_(p.foto), estado: p.estado, encomenda: p.encomenda.split('|')[0] }))
   };
 }

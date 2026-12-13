@@ -107,6 +107,13 @@ table.st{width:100%;border-collapse:collapse;font-size:15px}
 table.st th,table.st td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
 table.st td:first-child,table.st th:first-child{text-align:left}
 table.st td.zero{opacity:.35}
+table.st tfoot th{text-align:center;border-top:2px solid var(--line);border-bottom:0}
+table.st tfoot th:first-child{text-align:left}
+.espera-lista{display:grid;gap:8px;margin-top:12px}
+.espera-p{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px}
+.espera-p .pedido{font-weight:600}
+.espera-p .mail{font-size:13px;color:var(--muted);word-break:break-all}
+#esperaP summary{cursor:pointer;font-weight:600;color:var(--gold);margin-top:12px}
 /* stock compacto: modelos em grelha, terços e dezenas lado a lado */
 #stock{display:block !important}
 #stock .model{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 10px;gap:6px}
@@ -766,9 +773,32 @@ function desenharLoja(){
     }
     box.appendChild(f);
   });
+  // A lista de espera: quantos terços fazer de cada cor, e por baixo quem pediu o quê (Rita, 13-12-2026)
   const e = $('esperaP');
-  e.innerHTML = L.esperaTotal ? '' : '<p class="note">Ninguém na lista de espera.</p>';
-  CORES_LOJA.concat(['Qualquer cor']).forEach(c => { if (L.esperaPorCor[c]) { const p = document.createElement('p'); p.innerHTML = '<b></b> '; p.querySelector('b').textContent = c + ':'; const np = (L.esperaPessoasPorCor || {})[c] || 0; p.append(L.esperaPorCor[c] + (L.esperaPorCor[c] === 1 ? ' terço' : ' terços') + (np ? ' (' + np + (np === 1 ? ' pessoa)' : ' pessoas)') : '')); e.appendChild(p); } });
+  e.innerHTML = '';
+  if (!L.esperaTotal) { e.innerHTML = '<p class="note">Ninguém na lista de espera.</p>'; }
+  else {
+    const nomeC = c => c === 'Arco-íris' ? 'Arco da Aliança' : c;
+    const cores = CORES_LOJA.concat(['Qualquer cor']).filter(c => L.esperaPorCor[c]);
+    const tab = document.createElement('table'); tab.className = 'st';
+    tab.innerHTML = '<thead><tr><th>Cor</th><th>Terços a fazer</th><th>Pessoas</th></tr></thead><tbody></tbody><tfoot><tr><th>Total</th><th></th><th></th></tr></tfoot>';
+    cores.forEach(c => { const r = document.createElement('tr'); [nomeC(c), L.esperaPorCor[c], (L.esperaPessoasPorCor || {})[c] || 0].forEach(v => { const td = document.createElement('td'); td.textContent = v; r.append(td); }); tab.tBodies[0].append(r); });
+    const ths = tab.tFoot.querySelectorAll('th');
+    ths[1].textContent = cores.reduce((s, c) => s + L.esperaPorCor[c], 0); ths[2].textContent = L.esperaTotal;
+    e.append(tab);
+    const lista = document.createElement('div'); lista.className = 'espera-lista';
+    (L.esperaPessoas || []).forEach(p => {
+      const d = document.createElement('div'); d.className = 'espera-p';
+      d.innerHTML = '<b></b><span class="pedido"></span><span class="mail"></span>';
+      d.querySelector('b').textContent = p.nome || '(sem nome)';
+      d.querySelector('.pedido').textContent = p.itens.map(x => x.q + ' × ' + nomeC(x.cor)).join(', ');
+      d.querySelector('.mail').textContent = p.email + (p.data ? ' · desde ' + p.data : '');
+      lista.append(d);
+    });
+    const det = document.createElement('details'); det.innerHTML = '<summary></summary>';
+    det.querySelector('summary').textContent = 'Ver quem está à espera (' + L.esperaTotal + (L.esperaTotal === 1 ? ' pessoa)' : ' pessoas)');
+    det.append(lista); e.append(det);
+  }
   $('btAvisar').hidden = !L.esperaTotal;
   $('btAvisar').textContent = 'Avisar a lista por email (' + L.esperaTotal + ')';
 }
