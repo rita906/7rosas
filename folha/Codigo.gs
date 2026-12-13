@@ -644,6 +644,9 @@ const RESERVA_MIN = 30;
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
 const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6 };
 const SEM_COR = 'Qualquer cor';
+// O nome que o cliente lê: o terço das cores do arco-íris chama-se Arco da Aliança (Génesis 9,13), desde 13-12-2026.
+// Na folha, no stock e no painel a cor continua a ser «Arco-íris», para não partir os dados que já existem.
+const nomeCor_ = c => String(c) === 'Arco-íris' ? 'Arco da Aliança' : String(c);
 
 function folha_(nome, cab) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -747,7 +750,7 @@ function checkout_(corpo) {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
       line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-        product_data: { name: `Terço ${p.cor}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
+        product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
@@ -799,7 +802,7 @@ function encomendaPaga_(s, minhas, f) {
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const total = (s.amount_total || 0) / 100;
-  const texto = minhas.map(x => `1 × Terço ${x.cor}, n.º ${x.id}`).join('\n');
+  const texto = minhas.map(x => `1 × Terço ${nomeCor_(x.cor)}, n.º ${x.id}`).join('\n');
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, '', '', texto,
     minhas.length, total, 'Pago por MB WAY na Stripe (' + s.id + ')', true, false, '', '', p.email, codigo]]);
@@ -1028,7 +1031,7 @@ function avisarEspera(chave) {
     if (!r[1] || r[4]) return;
     MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: a pré-venda abriu',
       htmlBody: emailHtml_([primeiroNome_(r[2]) ? `Olá ${escapar_(primeiroNome_(r[2]))},` : 'Olá,',
-        BASES.includes(String(r[1])) ? `Abrimos agora a pré-venda, e há terços ${escapar_(r[1])} à espera. São poucos, e quem comprar primeiro leva-os.`
+        BASES.includes(String(r[1])) ? `Abrimos agora a pré-venda, e há terços ${escapar_(nomeCor_(r[1]))} à espera. São poucos, e quem comprar primeiro leva-os.`
           : 'Abrimos agora a pré-venda. Os terços são poucos, e quem comprar primeiro leva-os.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
     f.getRange(i + 2, ESPERA.avisado).setValue(new Date());

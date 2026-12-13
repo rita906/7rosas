@@ -245,7 +245,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
 <div class="wrap">
   <header class="topo" id="topo">
-    <img class="foto" src="img/fotos/terco-arco-iris.jpg?v=2" alt="Terço arco-íris feito à mão, com contas de várias cores e cruz de madeira" width="720" height="960">
+    <img class="foto" src="img/fotos/terco-arco-iris.jpg?v=2" alt="Terço Arco da Aliança feito à mão, com contas das cores do arco-íris e cruz de madeira" width="720" height="960">
     <h1>Terços feitos à mão por sete irmãs</h1>
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
     <div class="selos"><span>Portes incluídos</span><span>Chega em até 5 dias úteis</span><span>Pagas com MB WAY</span></div>
@@ -258,7 +258,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p class="resta" id="resta">&nbsp;</p>
       <div class="barra" aria-hidden="true"><i id="barra" style="width:100%"></i></div>
     </div>
-    <p class="hint">A fotografia mostra um terço de cada cor. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. No arco-íris, as cores variam de terço para terço, consoante as contas disponíveis.</p>
+    <p class="hint">A fotografia mostra um terço de cada cor. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. O Arco da Aliança tem as cores do arco-íris, o sinal da aliança de Deus com Noé (Génesis 9,13): nesse, as cores variam de terço para terço, consoante as contas disponíveis.</p>
     <div class="chips" id="chips" role="group" aria-label="Filtrar por cor"></div>
     <div class="pecas" id="pecas"></div>
     <p class="vazio" id="vazio" hidden></p>
@@ -332,7 +332,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-rosa-de-lisieux.jpg?v=2)"><img src="img/fotos/terco-rosa-de-lisieux.jpg?v=2" alt="Terço Rosa de Lisieux, em rosa e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Rosa de Lisieux</figcaption></figure>
       <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-manto-de-maria.jpg?v=2)"><img src="img/fotos/terco-manto-de-maria.jpg?v=2" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Manto de Maria</figcaption></figure>
       <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-carmelo.jpg?v=2)"><img src="img/fotos/terco-carmelo.jpg?v=2" alt="Terço Carmelo, em tons de castanho e creme, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Carmelo</figcaption></figure>
-      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-arco-iris-aberto.jpg?v=2)"><img src="img/fotos/terco-arco-iris-aberto.jpg?v=2" alt="Terço Arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Arco-íris</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-arco-iris-aberto.jpg?v=2)"><img src="img/fotos/terco-arco-iris-aberto.jpg?v=2" alt="Terço Arco da Aliança, com contas das cores do arco-íris e cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Arco da Aliança</figcaption></figure>
     </div>
   </section>
 
@@ -506,6 +506,8 @@ const CORES=[
 let loja={aberta:true,proxima:"",pecas:null,limite:0};
 let filtro=null, sel=[], corEspera=null;
 const $=id=>document.getElementById(id);
+// O nome que se mostra: o terço das cores do arco-íris chama-se Arco da Aliança (Génesis 9,13). Na folha a cor continua a ser «Arco-íris».
+const nome=c=>c==="Arco-íris"?"Arco da Aliança":c;
 const eur=n=>(Number.isInteger(n)?n:n.toFixed(2).replace(".",","))+" €";
 const daCor=c=>(loja.pecas||[]).filter(p=>p.cor===c).length;
 const totalPecas=()=>loja.pecas?loja.pecas.length:null;
@@ -520,7 +522,7 @@ function desenhar(){
   const ch=$("chips");ch.innerHTML="";
   if(loja.aberta&&loja.pecas&&loja.pecas.length){
     chip(ch,null,!filtro,["Todos",String(totalPecas())],()=>{filtro=null;atualizar()});
-    CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[c.id,n?String(n):"esgotado"],()=>{filtro=c.id;corEspera=c.id;atualizar()})});
+    CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[nome(c.id),n?String(n):"esgotado"],()=>{filtro=c.id;corEspera=c.id;atualizar()})});
   }
   const box=$("pecas");box.innerHTML="";
   const lista=(loja.pecas||[]).filter(p=>!loja.aberta||!filtro||p.cor===filtro);
@@ -531,17 +533,17 @@ function desenhar(){
     const livres=()=>g.ps.filter(x=>!sel.includes(x.id));
     const b=document.createElement("button");b.type="button";b.className="peca"+(on?" on":"");b.setAttribute("aria-pressed",on);
     b.innerHTML='<img alt="" loading="lazy"><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
-    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+p.cor+(varios?"":", n.º "+p.id);
-    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent=(!loja.aberta?(g.ps.length===1?"Há 1":"Há "+g.ps.length):varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
+    b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+nome(p.cor)+(varios?"":", n.º "+p.id);
+    b.querySelector("b").textContent=nome(p.cor);b.querySelector(".leg span").textContent=(!loja.aberta?(g.ps.length===1?"Há 1":"Há "+g.ps.length):varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
     if(!loja.aberta){b.onclick=()=>{corEspera=p.cor;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
     const w=document.createElement("div");w.style.position="relative";w.append(b);
-    const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço "+p.cor);
+    const l=document.createElement("button");l.type="button";l.className="lupa";l.setAttribute("aria-label","Ver em grande o terço "+nome(p.cor));
     l.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
     l.onclick=()=>verGrande(livres()[0]||p);w.append(l);
     if(varios&&on){
-      const q=document.createElement("div");q.className="qtd";q.setAttribute("role","group");q.setAttribute("aria-label","Quantos terços "+p.cor);
+      const q=document.createElement("div");q.className="qtd";q.setAttribute("role","group");q.setAttribute("aria-label","Quantos terços "+nome(p.cor));
       q.innerHTML='<button type="button" aria-label="Menos um">−</button><b></b><button type="button" aria-label="Mais um">+</button>';
       q.querySelector("b").textContent=k;const [menos,mais]=q.querySelectorAll("button");
       menos.onclick=()=>{const u=g.ps.filter(x=>sel.includes(x.id)).pop();sel=sel.filter(x=>x!==u.id);atualizar()};
@@ -553,14 +555,14 @@ function desenhar(){
   });
   const v=$("vazio");
   v.hidden=!(loja.aberta&&loja.pecas&&!lista.length);
-  v.textContent=filtro?"Os terços "+filtro+" esgotaram. Põe-te na lista de espera aqui em baixo.":"Esgotou. Obrigada a todas as famílias!";
+  v.textContent=filtro?"Os terços "+nome(filtro)+" esgotaram. Põe-te na lista de espera aqui em baixo.":"Esgotou. Obrigada a todas as famílias!";
   const ec=$("eCores");ec.innerHTML="";
-  CORES.forEach(c=>chip(ec,c,corEspera===c.id,[c.id],()=>{corEspera=c.id;atualizar()}));
+  CORES.forEach(c=>chip(ec,c,corEspera===c.id,[nome(c.id)],()=>{corEspera=c.id;atualizar()}));
 }
 function verGrande(p){
-  const d=document.createElement("div");d.className="grande-foto";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Terço "+p.cor+", n.º "+p.id);
+  const d=document.createElement("div");d.className="grande-foto";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Terço "+nome(p.cor)+", n.º "+p.id);
   d.innerHTML='<img alt=""><div class="acoes"><button type="button" class="btn">Quero este</button><button type="button" class="btn ghost">Fechar</button></div>';
-  d.querySelector("img").src=p.foto.replace(/=w\d+$/,"=w1600");d.querySelector("img").alt="Terço "+p.cor+", n.º "+p.id;
+  d.querySelector("img").src=p.foto.replace(/=w\d+$/,"=w1600");d.querySelector("img").alt="Terço "+nome(p.cor)+", n.º "+p.id;
   const fechar=()=>d.remove();
   const [quero,fch]=d.querySelectorAll("button");
   quero.onclick=()=>{if(!sel.includes(p.id))sel=[...sel,p.id].slice(-6);fechar();atualizar()};fch.onclick=fechar;
@@ -591,7 +593,7 @@ function atualizar(){
   // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
   const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
   $("espera").hidden=!espera;
-  $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+filtro+" esgotou":"Lista de espera";
+  $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+nome(filtro)+" esgotou":"Lista de espera";
   $("fundoResta").textContent=!loja.aberta?"Pré-venda fechada":t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
   $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*PRECO):"Escolher o meu";
   $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):"20 € · portes incluídos";
@@ -637,7 +639,7 @@ $("espera").addEventListener("submit",async e=>{
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome,email,consentimento:true})});
     const j=await r.json();if(!j.ok)throw new Error("erro");
-    $("eOk").textContent="Ficaste na lista do "+cor+". Avisamos-te por email quando abrir a próxima pré-venda.";$("eOk").hidden=false;
+    $("eOk").textContent="Ficaste na lista do "+nome(cor)+". Avisamos-te por email quando abrir a próxima pré-venda.";$("eOk").hidden=false;
     $("eNome").value="";$("eEmail").value="";$("eAut").checked=false;
   }catch(x){err.textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto.";err.hidden=false}
   finally{bt.disabled=false;bt.textContent="Avisem-me da próxima";}
