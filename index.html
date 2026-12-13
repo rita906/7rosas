@@ -253,7 +253,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <img class="foto" src="img/fotos/terco-arco-iris.jpg?v=2" alt="Terço Arco da Aliança feito à mão, com contas das cores do arco-íris e cruz de madeira" width="720" height="960">
     <h1>Terços feitos à mão por sete irmãs</h1>
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
-    <div class="selos"><span>Portes incluídos</span><span>Chega em até 5 dias úteis</span><span>Pagas com MB WAY</span></div>
+    <div class="selos"><span>Portes incluídos</span><span>Chega em até 5 dias úteis</span><span>Pagas por transferência</span></div>
   </header>
 
   <section class="loja" id="comprar" aria-labelledby="t-comprar">
@@ -284,7 +284,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     </form>
     <p class="erro" id="erro" role="alert" hidden></p>
     <button type="button" class="btn cheio" id="comprarBt" disabled>Toca no terço que queres</button>
-    <p class="pagas" id="pagas">Pagas já, por MB WAY. Guardamos o teu terço durante 30 minutos enquanto pagas.</p>
+    <p class="pagas" id="pagas">Pagas por transferência bancária. Guardamos o teu terço durante 24 horas enquanto transferes.</p>
 
     <form class="espera" id="espera" hidden novalidate>
       <h3 id="esperaTit">Lista de espera</h3>
@@ -366,7 +366,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <div class="head"><h2 id="t-perguntas">Perguntas</h2></div>
     <div class="perguntas">
       <details><summary>Quando chega?</summary><p>Os terços de cada fornada já estão feitos. Enviamos por CTT e chegam em até 5 dias úteis. Os portes estão incluídos.</p></details>
-      <details><summary>Como pago?</summary><p>No momento da compra, por MB WAY, numa página de pagamento segura. Enquanto pagas, guardamos o teu terço durante 30 minutos. Se não pagares nesse tempo, volta a ficar disponível para outra família.</p></details>
+      <details><summary>Como pago?</summary><p>Por transferência bancária. Quando compras, guardamos o teu terço durante 24 horas e mostramos-te o IBAN, que também te enviamos por email. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT. Se a transferência não chegar nas 24 horas, a reserva é cancelada e o terço volta a ficar disponível para outra família.</p></details>
       <details><summary>A cor que quero esgotou. E agora?</summary><p>Toca na cor e põe-te na lista de espera, aqui em cima. Fazemos os terços pedidos para a próxima fornada e avisamos-te por email quando sair. Quem comprar primeiro leva-o, por isso fica atenta.</p></details>
       <details><summary>Posso devolver ou trocar?</summary><p>Podes. Tens 14 dias, a contar do dia em que recebes o terço, para desistir da compra, sem teres de dizer porquê. Basta responderes ao email da encomenda a avisar. Depois tens mais 14 dias para nos enviares o terço, tal como o recebeste; o envio de volta fica por tua conta. Quando o terço nos chegar, devolvemos-te tudo o que pagaste, portes incluídos, pelo mesmo meio de pagamento. Se preferires trocar por outra cor, diz-nos e vemos o que há. É o que diz a lei das compras à distância (Decreto-Lei n.º 24/2014). Os pedidos personalizados, feitos à medida, não têm devolução.</p></details>
       <details><summary>E se chegar partido ou com defeito?</summary><p>Responde ao email da encomenda, com uma fotografia. Arranjamos ou trocamos o terço sem custos para ti, portes incluídos.</p></details>
@@ -600,7 +600,7 @@ function atualizar(){
   $("pagas").hidden=$("comprarBt").hidden;
   $("comprarBt").disabled=!pode;
   if(!pode)$("dados").hidden=true;
-  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Pagar com MB WAY")+" · "+eur(n*PRECO):"Toca no terço que queres";
+  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Reservar o meu terço")+" · "+eur(n*PRECO):"Toca no terço que queres";
   // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
   const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
   $("espera").hidden=!espera;
@@ -648,6 +648,7 @@ async function comprar(){
       body:JSON.stringify({tipo:"checkout",pecas:sel,cliente,volta:location.origin+location.pathname})});
     const j=await r.json();
     if(j.ok&&j.url){location.href=j.url;return}
+    if(j.ok&&j.transferencia){mostrarTransferencia(j.transferencia);sel=[];$("dados").hidden=true;atualizar();fetch(API).then(r=>r.json()).then(k=>{if(k.ok&&k.loja){loja=k.loja;atualizar()}}).catch(()=>{});return}
     if(j.loja)loja=j.loja;
     err.textContent=j.erro==="esgotou"?"Entretanto alguém foi mais rápido. Escolhe outro terço.":j.erro==="fechada"?"Esta fornada fechou entretanto.":j.erro==="dados"?"Confirma os dados de envio, sobretudo o código postal (0000-000).":"Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";
     err.hidden=false;
@@ -708,6 +709,19 @@ if(qs.get("pago")){
   history.replaceState(null,"",location.pathname+"#comprar");
 }
 $("obgBt").onclick=()=>{$("obrigada").hidden=true};
+// Transferência (13-12-2026): o terço fica guardado 24 horas, e o IBAN aparece aqui e segue por email
+function mostrarTransferencia(t){
+  $("t-obg").textContent="Está guardado!";
+  $("obgTxt").innerHTML="";
+  const linhas=["A tua encomenda n.º "+t.numero+" fica guardada até "+t.ate+". Para ficar tua, transfere "+eur(t.total)+" para:",
+    "IBAN: "+t.iban,"Titular: "+t.titular,"Descritivo: "+t.ref,
+    "Enviámos-te estes dados por email. Assim que o dinheiro chegar, mandamos-te a confirmação."];
+  linhas.forEach((l,i)=>{const p=document.createElement(i===0||i===4?"span":"b");p.textContent=l;$("obgTxt").append(p,document.createElement("br"))});
+  const c=document.createElement("button");c.type="button";c.className="btn ghost";c.style.marginTop="12px";c.textContent="Copiar o IBAN";
+  c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(t.iban.replace(/ /g,"")).then(()=>{c.textContent="IBAN copiado"},()=>{})};
+  $("obgTxt").append(c);
+  $("obrigada").hidden=false;
+}
 
 // Estado da loja: aberta ou fechada, e os terços que há
 fetch(API).then(r=>r.json()).then(j=>{

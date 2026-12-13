@@ -234,7 +234,7 @@ function painelDados(chave) {
     nomeFiscal: r[7], tercos: r[8], pecas: Number(r[9]) || 0, total: Number(r[10]) || 0, nota: r[11],
     pago: r[12] === true, enviado: r[13] === true, registo: String(r[14] || ''), fatura: String(r[15] || ''),
     email: String(r[16] || '')
-  })) : [];
+  })).filter(o => !String(o.nota).startsWith('Cancelada')) : [];
 
   const comp = ss.getSheetByName('Compras');
   const m = primeiraVazia_(comp, 3) - 2;
@@ -272,7 +272,10 @@ function painelDados(chave) {
 function marcarEncomenda(chave, linha, campo, valor, registo) {
   confirmar_(chave);
   const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
-  if (campo === 'pago') enc.getRange(linha, C.pago).setValue(valor === true);
+  if (campo === 'pago') {
+    enc.getRange(linha, C.pago).setValue(valor === true);
+    if (valor === true) transferenciaPaga_(linha);
+  }
   if (campo === 'enviado') {
     const jaEnviada = enc.getRange(linha, C.enviado).getValue() === true;
     enc.getRange(linha, C.enviado).setValue(valor === true);
@@ -641,6 +644,14 @@ function doPost(e) {
 // A chave da Stripe vive nas propriedades do script (STRIPE_SK), e põe-se pelo painel, nunca no código.
 const PRECO_TERCO = 20;
 const RESERVA_MIN = 30;
+// Transferência bancária (Rita, 13-12-2026): para já é a única forma de pagar, porque a Stripe da Azimute avisa o TOP Club
+// de cada pagamento e ele ainda não ignora a marca sete_rosas. Quem compra tem 24 horas para transferir; a reserva cai sozinha
+// no fim desse prazo. A Rita confirma no painel, no botão «O dinheiro chegou». Para voltar ao MB WAY: METODO = 'mbway'.
+const METODO = 'transferencia';
+const RESERVA_TRF_H = 24;
+const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
+const TITULAR = 'Azimute Total, Lda.';
+const trf_ = n => 'TRF-' + n;
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
 const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6 };
 const SEM_COR = 'Qualquer cor';
@@ -692,7 +703,8 @@ function lojaEstado_() {
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim',
     proxima: props.getProperty('LOJA_PROXIMA') || '',
-    pagamento: !!props.getProperty('STRIPE_SK'),
+    pagamento: METODO === 'transferencia' || !!props.getProperty('STRIPE_SK'),
+    metodo: METODO,
     preco: PRECO_TERCO,
     restam,
     limite: Math.max(livres.length, ciclo.length),
@@ -742,6 +754,10 @@ function checkout_(corpo) {
     const pecas = lerPecas_();
     const escolhidas = ids.map(id => pecas.find(p => p.id === id));
     if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
+    if (METODO === 'transferencia') {
+      if (!cli) return json_({ ok: false, erro: 'dados' });
+      return json_(reservarTransferencia_(escolhidas, cli, agora));
+    }
     const expira = Math.floor(agora / 1000) + RESERVA_MIN * 60 + 30;
     const s = stripe_('post', 'checkout/sessions', Object.assign(cli ? { customer_email: cli.email } : {
       shipping_address_collection: { allowed_countries: ['PT'] },
@@ -767,6 +783,79 @@ function checkout_(corpo) {
     });
     return json_({ ok: true, url: s.url });
   } finally { lock.releaseLock(); }
+}
+
+// A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 24 horas
+function reservarTransferencia_(escolhidas, cli, agora) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const numero = primeiraVazia_(enc, C.numero) - 1;
+  const ate = new Date(agora + RESERVA_TRF_H * 3600000);
+  const ateTxt = Utilities.formatDate(ate, 'Europe/Lisbon', "dd-MM 'às' HH:mm");
+  const total = escolhidas.length * PRECO_TERCO;
+  const texto = escolhidas.map(x => `1 × Terço ${nomeCor_(x.cor)}, n.º ${x.id}`).join('\n');
+  const morada = `${cli.morada}, ${cli.cp} ${cli.localidade}`;
+  const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), cli.nome, "'" + cli.tel, 'CTT', morada, '', '', texto,
+    escolhidas.length, total, `Transferência: à espera até ${ateTxt}`, false, false, '', '', cli.email, codigo]]);
+  const f = folhaPecas_();
+  escolhidas.forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Reservado', ate, trf_(numero)]]));
+  const ref = `Sete Rosas ${numero}`;
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} por transferência (${eur_(total)})`,
+    `${cli.nome} · ${cli.tel} · ${cli.email}\n\n${texto}\n\nTotal: ${eur_(total)}, por transferência, até ${ateTxt}.\nMorada: ${morada}\n\n` +
+    `Quando o dinheiro chegar, carrega em «O dinheiro chegou» no painel.\n\nFolha: ${ss.getUrl()}`);
+  try {
+    MailApp.sendEmail({ to: cli.email, name: 'Sete Rosas', subject: `Sete Rosas: a tua encomenda n.º ${numero} está guardada`,
+      htmlBody: emailHtml_([
+        `Olá ${escapar_(primeiroNome_(cli.nome))},`,
+        `Guardámos o teu terço até ${ateTxt}. Para ficar teu, faz uma transferência de <b>${eur_(total)}</b> até essa hora:`,
+        `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
+        escapar_(texto).replace(/\n/g, '<br>'),
+        'Se puderes, responde a este email com o comprovativo, que assim enviamos mais depressa. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.',
+        `Se a transferência não chegar até ${ateTxt}, a reserva é cancelada e o terço volta à loja.`
+      ]) });
+  } catch (err) { console.error(err); }
+  return { ok: true, transferencia: { numero, total, iban: IBAN, titular: TITULAR, ref, ate: ateTxt } };
+}
+
+// «O dinheiro chegou» numa encomenda por transferência: as peças passam a vendidas e quem comprou recebe a confirmação
+function transferenciaPaga_(linha) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const r = enc.getRange(linha, 1, 1, C.token).getValues()[0];
+  if (!String(r[C.nota - 1]).startsWith('Transferência')) return;
+  const numero = r[0];
+  const f = folhaPecas_();
+  const minhas = lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado !== 'Vendido');
+  const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm');
+  minhas.forEach(x => f.getRange(x.linha, PECAS.estado, 1, 4).setValues([['Vendido', '', trf_(numero), numero + '|' + hoje]]));
+  const stock = ss.getSheetByName('Stock');
+  minhas.forEach(x => {
+    const i = MODELOS.indexOf(`${x.cor} · Terço`);
+    if (i >= 0) { const cel = stock.getRange(i + 2, 3); cel.setValue((Number(cel.getValue()) || 0) + 1); }
+  });
+  enc.getRange(linha, C.nota).setValue('Pago por transferência');
+  try { confirmarPaga_({ nome: r[2], email: String(r[C.email - 1] || '') }, numero, r[8], Number(r[10]) || 0); } catch (err) { console.error(err); }
+}
+
+// Passaram as 24 horas sem o dinheiro chegar: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
+function transferenciaCaducou_(numero) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const linha = numero + 1;
+  const r = enc.getRange(linha, 1, 1, C.token).getValues()[0];
+  const f = folhaPecas_();
+  lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado')
+    .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
+  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência')) return;
+  enc.getRange(linha, C.nota).setValue('Cancelada: a transferência não chegou em 24 horas');
+  const email = String(r[C.email - 1] || '');
+  if (email) try {
+    MailApp.sendEmail({ to: email, name: 'Sete Rosas', subject: `Sete Rosas: a encomenda n.º ${numero} foi cancelada`,
+      htmlBody: emailHtml_([`Olá ${escapar_(primeiroNome_(r[2]))},`,
+        'Não recebemos a transferência nas 24 horas, por isso cancelámos a encomenda e o terço voltou à loja.',
+        `Se ainda o quiseres, podes comprá-lo outra vez em <a href="${LOJA_URL}/#comprar" style="color:#9a7843">seterosas.pt</a>, enquanto estiver livre. Se já tinhas transferido, responde a este email e resolvemos.`]) });
+  } catch (err) { console.error(err); }
 }
 
 // Vê na Stripe como está uma sessão e trata dela: paga → encomenda; expirada → peças de volta à loja
@@ -846,7 +935,10 @@ function confirmarPaga_(p, numero, texto, total) {
 // De 5 em 5 minutos: as reservas com sessão aberta veem-se na Stripe (para quem pagou e fechou a página)
 function vigiarReservas() {
   const agora = Date.now();
-  const sessoes = [...new Set(lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao).map(p => p.sessao))];
+  const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
+  const sessoes = [...new Set(reservadas.filter(p => !p.sessao.startsWith('TRF-')).map(p => p.sessao))];
+  const caducadas = [...new Set(reservadas.filter(p => p.sessao.startsWith('TRF-') && p.ate && p.ate < agora).map(p => Number(p.sessao.slice(4))))];
+  caducadas.forEach(n => { try { transferenciaCaducou_(n); } catch (err) { console.error(err); } });
   sessoes.forEach(id => { try { tratarSessao_(id); } catch (err) { console.error(err); } });
   // Reservas sem sessão que passaram do prazo voltam à loja
   const f = folhaPecas_();
