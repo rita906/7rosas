@@ -803,15 +803,15 @@ function reservarTransferencia_(escolhidas, cli, agora) {
   const ref = `Sete Rosas ${numero}`;
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} por transferência (${eur_(total)})`,
     `${cli.nome} · ${cli.tel} · ${cli.email}\n\n${texto}\n\nTotal: ${eur_(total)}, por transferência, até ${ateTxt}.\nMorada: ${morada}\n\n` +
-    `Quando o dinheiro chegar, carrega em «O dinheiro chegou» no painel.\n\nFolha: ${ss.getUrl()}`);
+    `O comprovativo chega como resposta a este email do cliente, com o n.º ${numero} no assunto. Quando o dinheiro chegar, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel.\n\nFolha: ${ss.getUrl()}`);
   try {
     MailApp.sendEmail({ to: cli.email, name: 'Sete Rosas', subject: `Sete Rosas: a tua encomenda n.º ${numero} está guardada`,
       htmlBody: emailHtml_([
         `Olá ${escapar_(primeiroNome_(cli.nome))},`,
-        `Guardámos o teu terço até ${ateTxt}. Para ficar teu, faz uma transferência de <b>${eur_(total)}</b> até essa hora:`,
+        `O número da tua encomenda é o <b>${numero}</b>. Guardámos o teu terço até ${ateTxt}. Para ficar teu, faz uma transferência de <b>${eur_(total)}</b> até essa hora:`,
         `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
         escapar_(texto).replace(/\n/g, '<br>'),
-        'Se puderes, responde a este email com o comprovativo, que assim enviamos mais depressa. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.',
+        `Depois de transferires, <b>responde a este email com o comprovativo</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
         `Se a transferência não chegar até ${ateTxt}, a reserva é cancelada e o terço volta à loja.`
       ]) });
   } catch (err) { console.error(err); }
