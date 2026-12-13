@@ -838,6 +838,34 @@ function transferenciaPaga_(linha) {
   try { confirmarPaga_({ nome: r[2], email: String(r[C.email - 1] || '') }, numero, r[8], Number(r[10]) || 0); } catch (err) { console.error(err); }
 }
 
+// O comprovativo chega como resposta ao email da encomenda, com o n.º no assunto (Rita, 13-12-2026). A vigia procura-o no
+// Gmail da Rita: um email com anexo, que não seja dela, com «encomenda» e o n.º no assunto ou vindo do email de quem comprou.
+// Se o encontrar, a reserva já não cai às 24 horas: fica à espera de a Rita ver o banco e carregar em «O dinheiro chegou».
+const ESPERA_COMPROVATIVO_DIAS = 7;
+function procurarComprovativos_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const n = primeiraVazia_(enc, C.numero) - 2;
+  if (n < 1) return;
+  const f = folhaPecas_();
+  const pecas = lerPecas_();
+  enc.getRange(2, 1, n, C.token).getValues().forEach((r, i) => {
+    if (r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
+    const numero = r[0], email = String(r[C.email - 1] || '').trim();
+    const q = `(subject:(encomenda ${numero})${email ? ' OR from:' + email : ''}) has:attachment -from:me newer_than:3d`;
+    const fios = GmailApp.search(q, 0, 1);
+    if (!fios.length) return;
+    const quando = Utilities.formatDate(new Date(), 'Europe/Lisbon', "dd-MM 'às' HH:mm");
+    enc.getRange(i + 2, C.nota).setValue(`Transferência: comprovativo recebido a ${quando}, confirmar no banco`);
+    const ate = new Date(Date.now() + ESPERA_COMPROVATIVO_DIAS * 86400000);
+    pecas.filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado').forEach(p => f.getRange(p.linha, PECAS.ate).setValue(ate));
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: chegou o comprovativo da encomenda n.º ${numero}`,
+      `${r[2]} mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)}.\n\n` +
+      `Vê no banco se o dinheiro entrou e carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
+      `Até lá o terço continua guardado, já sem o prazo das 24 horas.\n\nO email: ${fios[0].getPermalink()}`);
+  });
+}
+
 // Passaram as 24 horas sem o dinheiro chegar: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
 function transferenciaCaducou_(numero) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -847,7 +875,7 @@ function transferenciaCaducou_(numero) {
   const f = folhaPecas_();
   lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado')
     .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
-  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência')) return;
+  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
   enc.getRange(linha, C.nota).setValue('Cancelada: a transferência não chegou em 24 horas');
   const email = String(r[C.email - 1] || '');
   if (email) try {
@@ -935,6 +963,7 @@ function confirmarPaga_(p, numero, texto, total) {
 // De 5 em 5 minutos: as reservas com sessão aberta veem-se na Stripe (para quem pagou e fechou a página)
 function vigiarReservas() {
   const agora = Date.now();
+  try { procurarComprovativos_(); } catch (err) { console.error(err); }
   const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
   const sessoes = [...new Set(reservadas.filter(p => !p.sessao.startsWith('TRF-')).map(p => p.sessao))];
   const caducadas = [...new Set(reservadas.filter(p => p.sessao.startsWith('TRF-') && p.ate && p.ate < agora).map(p => Number(p.sessao.slice(4))))];
