@@ -100,14 +100,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .qtd button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);background:var(--paper);font:inherit;font-size:22px;line-height:1;color:var(--gold);cursor:pointer}
 .qtd button:disabled{opacity:.35;cursor:default}
 .qtd b{min-width:22px;text-align:center;font-size:18px}
-/* lista de espera: quantos terços de cada cor (Rita, 13-12-2026) */
-.qcores{display:grid;gap:8px}
-.qcor{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:6px 8px 6px 14px;font-weight:700;text-align:left}
-.qcor.on{border-color:var(--gold);background:#fff;box-shadow:0 0 0 2px var(--gold-soft)}
-.qcor .nm{display:inline-flex;align-items:center;gap:8px}
-.qcor .pt{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(120,90,60,.2);flex:none}
-.qcor .qtd{padding:0;gap:10px}
-.qcor .qtd button{width:36px;height:36px;font-size:20px}
+/* lista de espera: uma tabela com quantos terços de cada cor (Rita, 13-12-2026) */
+.qtab{width:100%;border-collapse:separate;border-spacing:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
+.qtab th{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.qtab th:last-child,.qtab td:last-child{text-align:right}
+.qtab td{text-align:left;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.qtab tbody tr:last-child td{border-bottom:0}
+.qtab tr.on td{background:#fff}
+.qtab .nm{display:inline-flex;align-items:center;gap:10px}
+.qtab .pt{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px rgba(120,90,60,.2);flex:none}
+.qtab .qtd{display:inline-flex;padding:0;gap:10px}
+.qtab .qtd button{width:34px;height:34px;font-size:20px}
+.qtab .qtd b{min-width:20px}
+.qtab tfoot td{background:var(--bg);border-top:1px solid var(--line);border-bottom:0;font-weight:700}
 .peca:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .lupa{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,253,249,.9);border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .vazio{color:var(--muted);font-style:italic}
@@ -297,7 +302,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <form class="espera" id="espera" hidden novalidate>
       <h3 id="esperaTit">Lista de espera</h3>
       <p class="hint" id="esperaTxt">Diz quantos queres de cada cor. Fazemos os terços pedidos na lista de espera para a próxima fornada, e avisamos-te por email no dia em que sair. Quem comprar primeiro leva-o, por isso fica atenta.</p>
-      <div class="qcores" id="eCores" role="group" aria-label="Quantos terços queres de cada cor"></div>
+      <div id="eCores"></div>
       <div class="row">
         <div class="field"><label for="eNome">Nome</label><input id="eNome" autocomplete="name"></div>
         <div class="field"><label for="eEmail">Email</label><input id="eEmail" type="email" autocomplete="email"></div>
@@ -505,7 +510,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <p class="ornament">✠</p>
     <h2 id="t-obg">Obrigada!</h2>
     <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e as orações do terço em PDF.</p>
-    <div class="qcores" id="obgCores" role="group" aria-label="Quantos terços gostavas de cada cor" hidden style="margin:14px 0"></div>
+    <div id="obgCores" hidden style="margin:14px 0"></div>
     <button type="button" class="btn" id="obgBt">Fechar</button>
   </div>
 </div>
@@ -584,10 +589,12 @@ function desenhar(){
 // A lista de espera por quantidades: uma linha por cor, com − e +, até 10 de cada (Rita, 13-12-2026)
 const MAX_ESPERA=10;
 function qtdCores(box,q,cores){
-  box.innerHTML="";
+  // Uma tabela: cada linha é uma cor, com − e + para a quantidade; no fim, o total de terços
+  box.innerHTML='<table class="qtab"><thead><tr><th scope="col">Terço</th><th scope="col">Quantos</th></tr></thead><tbody></tbody><tfoot><tr><td>Total</td><td></td></tr></tfoot></table>';
+  const tb=box.querySelector("tbody");
   cores.forEach(c=>{
-    const n=q[c.id]||0, r=document.createElement("div");r.className="qcor"+(n?" on":"");
-    r.innerHTML='<span class="nm"></span><span class="qtd"><button type="button">−</button><b></b><button type="button">+</button></span>';
+    const n=q[c.id]||0, r=document.createElement("tr");if(n)r.className="on";
+    r.innerHTML='<td><span class="nm"></span></td><td><span class="qtd"><button type="button">−</button><b aria-live="polite"></b><button type="button">+</button></span></td>';
     if(c.pt){const d=document.createElement("span");d.className="pt";d.style.background=c.pt;r.querySelector(".nm").append(d)}
     const rot=c.pt?nome(c.id):c.id;r.querySelector(".nm").append(rot);r.querySelector("b").textContent=n;
     const [menos,mais]=r.querySelectorAll("button");
@@ -595,8 +602,10 @@ function qtdCores(box,q,cores){
     menos.disabled=!n;mais.disabled=n>=MAX_ESPERA;
     menos.onclick=()=>{q[c.id]=Math.max(0,n-1);qtdCores(box,q,cores)};
     mais.onclick=()=>{q[c.id]=Math.min(MAX_ESPERA,n+1);qtdCores(box,q,cores)};
-    box.append(r);
+    tb.append(r);
   });
+  const tot=cores.reduce((s,c)=>s+(q[c.id]||0),0);
+  box.querySelector("tfoot td:last-child").textContent=tot===1?"1 terço":tot+" terços";
 }
 const pedidosDe=q=>Object.keys(q).filter(c=>q[c]>0).map(c=>({cor:c,q:q[c]}));
 // «2 × Rosa de Lisieux e 1 × Carmelo»
@@ -635,8 +644,9 @@ function atualizar(){
   $("comprarBt").disabled=!pode;
   if(!pode)$("dados").hidden=true;
   $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Comprar")+" · "+eur(n*PRECO):"Toca no terço que queres";
-  // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
-  const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
+  // lista de espera: com a pré-venda fechada, ou sempre que há uma cor esgotada (Rita, 13-12-2026: antes só aparecia
+  // a quem tocasse numa cor esgotada)
+  const espera=!loja.aberta||t===0||CORES.some(c=>!daCor(c.id));
   $("espera").hidden=!espera;
   $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+nome(filtro)+" esgotou":"Lista de espera";
   $("fundoResta").textContent=!loja.aberta?(t?"Fornada em breve":"Fornada esgotada"):t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
