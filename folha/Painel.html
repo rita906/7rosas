@@ -259,7 +259,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
       <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btAbrir">Abrir a pré-venda</button></div>
       <p class="note" id="lojaPag"></p>
       <div id="lojaChave" hidden style="display:grid;gap:8px">
-        <label class="passo" for="skStripe">Chave secreta da Stripe <span style="font-weight:400">(Programadores › Chaves de API; começa por sk_)</span></label>
+        <label class="passo" for="skStripe">Chave secreta da Stripe <span style="font-weight:400">(Programadores › Chaves de API; começa por sk_ ou rk_)</span></label>
         <input id="skStripe" type="password" autocomplete="off" spellcheck="false">
         <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btChave">Ligar o pagamento</button></div>
       </div>
@@ -738,7 +738,7 @@ function desenharLoja(){
   $('btAbrir').textContent = L.aberta ? 'Fechar a pré-venda' : 'Abrir a pré-venda';
   if (document.activeElement !== $('lojaProxima')) $('lojaProxima').value = L.proxima || '';
   $('lojaPag').textContent = L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
-  $('lojaChave').hidden = !!L.stripe;
+  $('lojaChave').hidden = L.stripe === 'real';   // com a chave de teste, o campo continua à vista para se pôr a real
   const box = $('pecasP'); box.innerHTML = '';
   const vis = L.pecas.filter(p => p.estado !== 'Retirado').reverse();
   if (!vis.length) box.innerHTML = '<p class="note">Ainda não há terços fotografados.</p>';
