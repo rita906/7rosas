@@ -652,6 +652,12 @@ const RESERVA_TRF_H = 24;
 const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
 const TITULAR = 'Azimute Total, Lda.';
 const trf_ = n => 'TRF-' + n;
+// O que se comprou, por cor e sem os números das peças (Rita, 13-12-2026): dois iguais são «2 × Terço Arco da Aliança»
+function textoPorCor_(pecas) {
+  const n = {};
+  pecas.forEach(x => { n[x.cor] = (n[x.cor] || 0) + 1; });
+  return Object.keys(n).map(c => `${n[c]} × Terço ${nomeCor_(c)}`).join('\n');
+}
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
 const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6 };
 const SEM_COR = 'Qualquer cor';
@@ -793,7 +799,7 @@ function reservarTransferencia_(escolhidas, cli, agora) {
   const ate = new Date(agora + RESERVA_TRF_H * 3600000);
   const ateTxt = Utilities.formatDate(ate, 'Europe/Lisbon', "dd-MM 'às' HH:mm");
   const total = escolhidas.length * PRECO_TERCO;
-  const texto = escolhidas.map(x => `1 × Terço ${nomeCor_(x.cor)}, n.º ${x.id}`).join('\n');
+  const texto = textoPorCor_(escolhidas);
   const morada = `${cli.morada}, ${cli.cp} ${cli.localidade}`;
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), cli.nome, "'" + cli.tel, 'CTT', morada, '', '', texto,
@@ -805,17 +811,18 @@ function reservarTransferencia_(escolhidas, cli, agora) {
     `${cli.nome} · ${cli.tel} · ${cli.email}\n\n${texto}\n\nTotal: ${eur_(total)}, por transferência, até ${ateTxt}.\nMorada: ${morada}\n\n` +
     `O comprovativo chega como resposta a este email do cliente, com o n.º ${numero} no assunto. Quando o dinheiro chegar, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel.\n\nFolha: ${ss.getUrl()}`);
   try {
-    MailApp.sendEmail({ to: cli.email, name: 'Sete Rosas', subject: `Sete Rosas: a tua encomenda n.º ${numero} está guardada`,
+    MailApp.sendEmail({ to: cli.email, name: 'Sete Rosas', subject: `Sete Rosas: a tua encomenda n.º ${numero}`,
       htmlBody: emailHtml_([
         `Olá ${escapar_(primeiroNome_(cli.nome))},`,
-        `O número da tua encomenda é o <b>${numero}</b>. Guardámos o teu terço até ${ateTxt}. Para ficar teu, faz uma transferência de <b>${eur_(total)}</b> até essa hora:`,
+        `Obrigada pela tua compra! O número da tua encomenda é o <b>${numero}</b>.`,
+        `${escolhidas.length > 1 ? 'Os teus terços ficam reservados' : 'O teu terço fica reservado'} durante 24 horas. Tens até <b>${ateTxt}</b> para transferir <b>${eur_(total)}</b> e nos enviares o comprovativo:`,
         `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
         escapar_(texto).replace(/\n/g, '<br>'),
-        `Depois de transferires, <b>responde a este email com o comprovativo</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
-        `Se a transferência não chegar até ${ateTxt}, a reserva pode ser cancelada e o terço volta à loja.`
+        `Para enviares o comprovativo, <b>responde a este email</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
+        `Se a transferência não chegar até ${ateTxt}, a reserva pode ser cancelada.`
       ]) });
   } catch (err) { console.error(err); }
-  return { ok: true, transferencia: { numero, total, iban: IBAN, titular: TITULAR, ref, ate: ateTxt } };
+  return { ok: true, transferencia: { numero, total, pecas: escolhidas.length, iban: IBAN, titular: TITULAR, ref, ate: ateTxt } };
 }
 
 // «O dinheiro chegou» numa encomenda por transferência: as peças passam a vendidas e quem comprou recebe a confirmação
@@ -887,10 +894,18 @@ function transferenciaPrazo_(numero) {
 }
 
 // «Cancelar a encomenda», no painel: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
+// Serve para qualquer encomenda (Rita, 13-12-2026: «no back office tem que dar para cancelar»). Por transferência e por pagar,
+// quem comprou recebe o email do cancelamento; uma encomenda paga cancela-se sem email, e o dinheiro devolve-se à parte.
 function cancelarEncomenda(chave, linha) {
   confirmar_(chave);
-  const numero = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas').getRange(linha, C.numero).getValue();
-  transferenciaCaducou_(numero);
+  const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
+  const r = enc.getRange(linha, 1, 1, C.token).getValues()[0];
+  const numero = r[0];
+  if (r[C.pago - 1] !== true && String(r[C.nota - 1]).startsWith('Transferência')) return transferenciaCaducou_(numero);
+  const f = folhaPecas_();
+  lerPecas_().filter(p => p.sessao === trf_(numero) || String(p.encomenda).split('|')[0] === String(numero))
+    .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 4).setValues([['Disponível', '', '', '']]));
+  enc.getRange(linha, C.nota).setValue('Cancelada pela Rita' + (r[C.nota - 1] ? ' (' + r[C.nota - 1] + ')' : ''));
 }
 
 function transferenciaCaducou_(numero) {
@@ -948,7 +963,7 @@ function encomendaPaga_(s, minhas, f) {
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const total = (s.amount_total || 0) / 100;
-  const texto = minhas.map(x => `1 × Terço ${nomeCor_(x.cor)}, n.º ${x.id}`).join('\n');
+  const texto = textoPorCor_(minhas);
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, '', '', texto,
     minhas.length, total, 'Pago por MB WAY na Stripe (' + s.id + ')', true, false, '', '', p.email, codigo]]);

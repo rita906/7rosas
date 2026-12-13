@@ -273,7 +273,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     </form>
     <p class="erro" id="erro" role="alert" hidden></p>
     <button type="button" class="btn cheio" id="comprarBt" disabled>Toca no terço que queres</button>
-    <p class="pagas" id="pagas">Pagas por transferência bancária. Guardamos o teu terço durante 24 horas enquanto transferes.</p>
+    <p class="pagas" id="pagas">Pagas por transferência bancária. O teu terço fica reservado 24 horas, para transferires e nos enviares o comprovativo.</p>
 
     <form class="espera" id="espera" hidden novalidate>
       <h3 id="esperaTit">Lista de espera</h3>
@@ -592,7 +592,7 @@ function atualizar(){
   $("pagas").hidden=$("comprarBt").hidden;
   $("comprarBt").disabled=!pode;
   if(!pode)$("dados").hidden=true;
-  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Reservar o meu terço")+" · "+eur(n*PRECO):"Toca no terço que queres";
+  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Comprar")+" · "+eur(n*PRECO):"Toca no terço que queres";
   // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
   const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
   $("espera").hidden=!espera;
@@ -634,7 +634,7 @@ async function comprar(){
   if(!/^\d{4}-\d{3}$/.test(cliente.cp))falta.push("o código postal completo (0000-000)");if(!cliente.localidade)falta.push("a localidade");
   if(!cliente.consentimento)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;$("dados").scrollIntoView({behavior:"smooth",block:"center"});return}
-  bt.disabled=true;bt.textContent="A guardar o teu terço…";
+  bt.disabled=true;bt.textContent="A registar a tua compra…";
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
       body:JSON.stringify({tipo:"checkout",pecas:sel,cliente,volta:location.origin+location.pathname})});
@@ -705,9 +705,9 @@ $("obgBt").onclick=()=>{$("obrigada").hidden=true};
 function mostrarTransferencia(t){
   $("obgTxt").innerHTML="";
   $("t-obg").textContent="Encomenda n.º "+t.numero;
-  const linhas=["O teu terço fica guardado até "+t.ate+". Para ficar teu, transfere "+eur(t.total)+" para:",
+  const linhas=["Obrigada pela tua compra! "+(t.pecas>1?"Os teus terços ficam reservados":"O teu terço fica reservado")+" durante 24 horas. Tens até "+t.ate+" para transferir "+eur(t.total)+" e nos enviares o comprovativo:",
     "IBAN: "+t.iban,"Titular: "+t.titular,"Descritivo: "+t.ref,
-    "Enviámos-te estes dados por email. Depois de transferires, responde a esse email com o comprovativo: é pelo n.º "+t.numero+" que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome."];
+    "Enviámos-te estes dados por email. Para enviares o comprovativo, responde a esse email: é pelo n.º "+t.numero+" que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome."];
   linhas.forEach((l,i)=>{const p=document.createElement(i===0||i===4?"span":"b");p.textContent=l;$("obgTxt").append(p,document.createElement("br"))});
   const c=document.createElement("button");c.type="button";c.className="btn ghost";c.style.marginTop="12px";c.textContent="Copiar o IBAN";
   c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(t.iban.replace(/ /g,"")).then(()=>{c.textContent="IBAN copiado"},()=>{})};

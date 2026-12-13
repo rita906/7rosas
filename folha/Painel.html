@@ -500,20 +500,19 @@ function desenhar(){
     const a = c.querySelector('.actions');
     if (!o.pago){
       const b = botao('O dinheiro chegou', () => marcar(o, 'pago', true, b)); a.appendChild(b);
-      // Transferência: só a Rita cancela, depois de ver o banco (13-12-2026)
-      if (String(o.nota).startsWith('Transferência')){
-        const x = botao('Cancelar a encomenda', async () => {
-          if (!confirm('Cancelar a encomenda n.º ' + o.numero + '? O terço volta à loja e ' + (o.nome || 'a pessoa') + ' recebe um email a avisar.')) return;
-          x.disabled = true; x.textContent = 'A cancelar…';
-          try { await servidor('cancelarEncomenda', o.linha); await carregar(); }
-          catch(e){ x.disabled = false; x.textContent = 'Não cancelou. Tenta outra vez'; }
-        });
-        x.classList.add('soft'); a.appendChild(x);
-      }
     } else if (!o.enviado){
       const reg = document.createElement('input'); reg.placeholder = 'Registo CTT (opcional)'; a.appendChild(reg);
       const b = botao('Já foi enviado', () => marcar(o, 'enviado', true, b, reg.value.trim())); a.appendChild(b);
     }
+    // Cancelar, em qualquer encomenda (13-12-2026): os terços voltam à loja e a encomenda sai do painel
+    const avisa = !o.pago && String(o.nota).startsWith('Transferência');
+    const x = botao('Cancelar a encomenda', async () => {
+      if (!confirm('Cancelar a encomenda n.º ' + o.numero + '? Os terços voltam à loja' + (avisa ? ' e ' + (o.nome || 'a pessoa') + ' recebe um email a avisar.' : '. Ninguém recebe email' + (o.pago ? ', e o dinheiro devolve-se à parte.' : '.')))) return;
+      x.disabled = true; x.textContent = 'A cancelar…';
+      try { await servidor('cancelarEncomenda', o.linha); await carregar(); }
+      catch(e){ x.disabled = false; x.textContent = 'Não cancelou. Tenta outra vez'; }
+    });
+    x.classList.add('soft'); c.appendChild(x);
     box.appendChild(c);
   });
 
