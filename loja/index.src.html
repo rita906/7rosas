@@ -199,6 +199,7 @@ input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline
 .oracoes summary{cursor:pointer;font-family:var(--display);font-size:20px;color:var(--gold)}
 .oracoes details p{margin-top:8px}
 .ebook{background:var(--sky);border-radius:22px;padding:26px 18px}
+.ebook-autora{margin:4px 0 0;font-style:italic;color:var(--muted)}
 .ebook-capa{width:min(240px,64vw);border-radius:6px;box-shadow:0 10px 30px rgba(75,64,56,.18)}
 .ebook-pags{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;width:100%}
 .ebook-pags img{width:100%;border-radius:4px;border:1px solid var(--line);background:var(--paper)}
@@ -231,8 +232,8 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
   <a href="#quem-somos">Quem somos</a>
   <a href="#t-perguntas">Perguntas</a>
   <a href="#t-rezar">Como rezar o terço</a>
-  <a href="#t-pedidos">Pedidos para grupos</a>
-  <a href="#ebook">E-book «Vamos Conhecer Jesus»</a>
+  <a href="#t-pedidos">Pedidos em grandes quantidades</a>
+  <a href="#ebook">Guia «Vamos Conhecer Jesus»</a>
   <p class="gaveta-motto">Ad Iesum per Mariam</p>
 </aside>
 
@@ -426,12 +427,13 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
   <section class="ebook" id="ebook" aria-labelledby="t-ebook">
     <div class="head">
-      <p class="kicker">O nosso livro</p>
+      <p class="kicker">O nosso guia</p>
       <h2 id="t-ebook">Vamos Conhecer Jesus</h2>
+      <p class="ebook-autora">Um pequeno guia criado por Rita Castro</p>
     </div>
     <img class="ebook-capa" src="__EBOOK_CAPA__" alt="Capa do livro Vamos Conhecer Jesus, com as Sete Rosas à volta de uma cruz e de rosas.">
     <div class="prose">
-      <p>A nossa mãe escreveu este livro para nos ensinar em casa quem é Jesus, antes da Primeira Comunhão. Agora somos nós que levamos outras crianças pelo que aprendemos.</p>
+      <p>A nossa mãe, Rita Castro, criou este guia para nos ensinar em casa quem é Jesus, antes da Primeira Comunhão. Queria contar-nos, de uma forma simples e à nossa medida, aquilo que o Catecismo da Igreja Católica já nos ensina. Agora somos nós que levamos outras crianças pelo que aprendemos.</p>
       <ul class="ebook-lista">
         <li>Quem é Deus e o que conta a Bíblia</li>
         <li>A vida de Jesus, do presépio à Ressurreição</li>
@@ -439,19 +441,21 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
         <li>As orações e como se reza o terço</li>
       </ul>
       <p>São 66 páginas ilustradas, em PDF, para ler em família, devagar, uma página de cada vez. Também dá para imprimir em A5.</p>
-      <p>Não é um catecismo: tem por base o Catecismo da Igreja Católica, mas conta tudo de uma forma muito mais simples, para as crianças. Não substitui a catequese.</p>
+      <p>Não é um catecismo: tem por base o Catecismo da Igreja Católica, mas conta tudo de uma forma muito mais simples, para as crianças. Não substitui a catequese, nem a leitura do Catecismo.</p>
     </div>
     <div class="ebook-pags">
       <img src="__EBOOK_P1__" alt="Página de amostra: Jesus nasceu em Belém." loading="lazy">
+      <img src="__EBOOK_P3__" alt="Página de amostra: os sete sacramentos." loading="lazy">
+      <img src="__EBOOK_P4__" alt="Página de amostra: a Confissão." loading="lazy">
       <img src="__EBOOK_P2__" alt="Página de amostra: o terço." loading="lazy">
     </div>
-    <p class="ebook-preco">5,99 €<small>E-book em PDF. Pagas na Hotmart e recebes logo o acesso.</small></p>
+    <p class="ebook-preco">5,99 €<small>Guia em PDF. Pagas na Hotmart e recebes logo o acesso.</small></p>
     __EBOOK_BOTAO__
   </section>
 
   <section id="pedidos" aria-labelledby="t-pedidos">
     <div class="head">
-      <p class="kicker">Para grupos</p>
+      <p class="kicker">Grandes quantidades</p>
       <h2 id="t-pedidos">Muitos terços, para um grupo?</h2>
     </div>
     <p class="prose">Terços em quantidade para um casamento, um batizado, uma primeira comunhão ou um grupo da catequese. Envia-nos a tua mensagem e dizemos-te se é possível e quais são os prazos.</p>
