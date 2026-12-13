@@ -773,7 +773,8 @@ function checkout_(corpo) {
     const pecas = lerPecas_();
     const escolhidas = ids.map(id => pecas.find(p => p.id === id));
     if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
-    const escolha = METODOS.includes(corpo.metodo) ? corpo.metodo : METODOS.includes('mbway') ? 'mbway' : 'transferencia';
+    // Sem escolha (uma página antiga, que só falava de transferência), vai por transferência
+    const escolha = METODOS.includes(corpo.metodo) ? corpo.metodo : METODOS.includes('transferencia') ? 'transferencia' : 'mbway';
     if (escolha === 'transferencia') {
       if (!cli) return json_({ ok: false, erro: 'dados' });
       return json_(reservarTransferencia_(escolhidas, cli, agora));
