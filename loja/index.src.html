@@ -607,6 +607,15 @@ $("pdf").addEventListener("submit",async e=>{
   finally{bt.disabled=false;bt.textContent="Enviem-me o PDF";}
 });
 
+// O botão «Quero ficar na lista de espera» do email do PDF traz ?lista=<n.º do pedido>&t=<assinatura>
+(function(){const q=new URLSearchParams(location.search);if(!q.get("lista"))return;
+  const id=q.get("lista"),t=q.get("t")||"";history.replaceState(null,"",location.pathname);
+  const dizer=m=>{$("obgTxt").textContent=m;$("obrigada").hidden=false};
+  fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"lista",id,t})}).then(r=>r.json())
+    .then(j=>dizer(j.ok?"Já estás na lista de espera. Avisamos-te por email no dia em que abrir a próxima pré-venda.":"Este link já não é válido. Pede o PDF outra vez, mais abaixo nesta página."))
+    .catch(()=>dizer("Não conseguimos guardar. Abre outra vez o botão do email daqui a um minuto."));
+})();
+
 // Volta do pagamento: ?pago=<sessão> confirma no servidor e agradece; ?cancelado=1 explica
 const qs=new URLSearchParams(location.search);
 if(qs.get("pago")){

@@ -178,7 +178,6 @@ function doGet(e) {
     return t.evaluate().setTitle('Sete Rosas: a tua opinião')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  if (p.espera) return paginaEspera_(String(p.espera), String(p.t || ''));
   if (p.confirmar) {
     try { const r = tratarSessao_(String(p.confirmar)); return json_({ ok: true, pago: r.pago, numero: r.numero || null }); }
     catch (err) { return json_({ ok: false, erro: String(err.message || err) }); }
@@ -565,6 +564,7 @@ function doPost(e) {
   if (corpo.tipo === 'checkout') return checkout_(corpo);
   if (corpo.tipo === 'espera') return espera_(corpo);
   if (corpo.tipo === 'pdf') return pedirPdf_(corpo);
+  if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t));
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let p, numero, texto, total, especiais;
@@ -874,12 +874,14 @@ function pedirPdf_(corpo) {
   if (MailApp.getRemainingDailyQuota() < 20) return json_({ ok: false, erro: 'cheio' });   // os emails das encomendas têm prioridade
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let linha;
   try {
     const f = folhaPdf_();
-    f.getRange(primeiraVazia_(f, PDFS.email), 1, 1, 3).setValues([[new Date(), email, CONSENTIMENTO_PDF]]);
+    linha = primeiraVazia_(f, PDFS.email);
+    f.getRange(linha, 1, 1, 3).setValues([[new Date(), email, CONSENTIMENTO_PDF]]);
   } finally { lock.releaseLock(); }
   const anexo = pagela_();
-  const link = `${APP_URL}?espera=${encodeURIComponent(email)}&t=${assinatura_(email)}`;
+  const link = `${LOJA_URL}/?lista=${linha}&t=${assinatura_(linha + ':' + email)}`;
   MailApp.sendEmail({
     to: email, name: 'Sete Rosas',
     attachments: anexo ? [anexo] : [],
@@ -898,29 +900,15 @@ function pedirPdf_(corpo) {
   return json_({ ok: true });
 }
 
-// A página que o botão do email abre. A entrada na lista faz-se com um pedido da própria página, e não ao abrir o link,
-// para os programas de email que abrem os links sozinhos não porem ninguém na lista.
-function paginaEspera_(email, t) {
-  const js = x => JSON.stringify(x).replace(/</g, '\\u003c');
-  return HtmlService.createHtmlOutput(
-    '<!doctype html><html lang="pt-PT"><head><base target="_top"><meta charset="utf-8">' +
-    '<style>body{margin:0;background:#fdf9f3;font-family:Georgia,serif;color:#4b4038;font-size:18px;line-height:1.5;text-align:center;padding:48px 20px}' +
-    '.m{font-size:30px;color:#9a7843;margin:0}.l{font-style:italic;color:#9a7843;margin:0 0 28px}' +
-    'a{display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px;margin-top:10px}</style></head>' +
-    '<body><p class="m">Sete Rosas</p><p class="l">Ad Iesum per Mariam</p><p id="t">A pôr-te na lista de espera…</p>' +
-    `<a id="a" href="${LOJA_URL}" hidden>Ver os terços</a>` +
-    '<script>google.script.run.withSuccessHandler(function(r){' +
-    'document.getElementById("t").textContent=r&&r.ok?"Já estás na lista de espera. Avisamos-te por email no dia em que abrir a próxima pré-venda.":"Este link já não é válido. Pede o PDF outra vez em seterosas.pt.";' +
-    'document.getElementById("a").hidden=false}).withFailureHandler(function(){' +
-    'document.getElementById("t").textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto."})' +
-    `.entrarNaEspera(${js(email)},${js(t)})</script></body></html>`
-  ).setTitle('Sete Rosas: lista de espera').addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-// Chamada pela página do botão. Sem cor escolhida, fica em «Qualquer cor»; quem já lá está à espera não entra duas vezes.
-function entrarNaEspera(email, t) {
-  email = String(email || '').trim().toLowerCase();
-  if (!email || t !== assinatura_(email)) return { ok: false };
+// O botão do email abre o site com o número do pedido e a assinatura (o email não vai no endereço), e é o site que
+// pede a entrada na lista. Abrir o link, só por si, não põe ninguém na lista: há programas de email que abrem os links sozinhos.
+// Não é uma página do Apps Script porque essas falham a quem tem várias contas Google abertas no browser.
+// Sem cor escolhida, fica em «Qualquer cor»; quem já lá está à espera não entra duas vezes.
+function entrarNaEspera_(id, t) {
+  const linha = Math.floor(Number(id));
+  if (!(linha >= 2)) return { ok: false };
+  const email = String(folhaPdf_().getRange(linha, PDFS.email).getValue() || '').trim().toLowerCase();
+  if (!email || String(t) !== assinatura_(linha + ':' + email)) return { ok: false };
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -929,10 +917,7 @@ function entrarNaEspera(email, t) {
     const ja = n > 0 && f.getRange(2, 1, n, 5).getValues().some(r => String(r[3]).trim().toLowerCase() === email && !r[4]);
     if (!ja) f.getRange(n + 2, 1, 1, 6).setValues([[new Date(), SEM_COR, '', email, '', new Date()]]);
     const g = folhaPdf_();
-    const m = primeiraVazia_(g, PDFS.email) - 2;
-    if (m > 0) g.getRange(2, PDFS.email, m, 1).getValues().forEach((r, i) => {
-      if (String(r[0]).toLowerCase() === email && !g.getRange(i + 2, PDFS.espera).getValue()) g.getRange(i + 2, PDFS.espera).setValue(new Date());
-    });
+    if (!g.getRange(linha, PDFS.espera).getValue()) g.getRange(linha, PDFS.espera).setValue(new Date());
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
