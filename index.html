@@ -163,6 +163,14 @@ input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline
 .recebes li::before{content:"✿";color:var(--rose);font-size:18px;line-height:1.4}
 
 .mao{background:#fbf0d9;border-radius:22px;padding:26px 18px}
+/* as fotografias em quadrados pequenos, com o nome por baixo (13-12-2026). O terço aparece inteiro; os lados enchem-se com a própria fotografia desfocada */
+.quadrados{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px;width:100%;max-width:420px}
+@media (min-width:520px){.quadrados{grid-template-columns:repeat(4,1fr);max-width:none}}
+.quadrados figure{margin:0;display:grid;gap:6px;justify-items:center}
+.quadrados figcaption{font-family:var(--display);font-size:17px;line-height:1.2}
+.q{display:block;width:100%;aspect-ratio:1;position:relative;overflow:hidden;border-radius:14px;background:#6b4a31}
+.q::before{content:"";position:absolute;inset:-14px;background:var(--f) center/cover;filter:blur(12px)}
+.q img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
 .galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;width:100%;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .galeria img{flex:0 0 62%;max-width:260px;aspect-ratio:3/4;object-fit:cover;border-radius:14px;scroll-snap-align:center}
 
@@ -305,13 +313,11 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p>Os terços que encontrávamos eram de adultos: escuros, compridos e fáceis de partir. Por isso começámos a fazer os nossos, com contas coloridas e cordel forte, juntas, com a nossa mãe.</p>
       <p>Às vezes um nó fica mais gordo ou uma conta mais torta. Não o escondemos: é a marca de quem os fez. Nenhum sai igual a outro.</p>
     </div>
-    <div class="galeria" role="list" aria-label="Fotografias dos nossos terços">
-      <img role="listitem" src="img/fotos/terco-arco-iris-aberto.jpg?v=2" alt="Terço arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-manto-de-maria.jpg?v=2" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-rosa-de-lisieux.jpg?v=2" alt="Terço Rosa de Lisieux, em rosa e branco, com cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-carmelo.jpg?v=2" alt="Terço Carmelo, em tons de castanho e creme, com cruz de madeira" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-6001.jpg" alt="Mãos de criança a enfiar as contas no cordel" loading="lazy" width="720" height="960">
-      <img role="listitem" src="img/fotos/terco-5999.jpg" alt="Caixa com as contas coloridas que usamos" loading="lazy" width="720" height="960">
+    <div class="quadrados" role="list" aria-label="Fotografias dos nossos terços">
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-rosa-de-lisieux.jpg?v=2)"><img src="img/fotos/terco-rosa-de-lisieux.jpg?v=2" alt="Terço Rosa de Lisieux, em rosa e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Rosa de Lisieux</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-manto-de-maria.jpg?v=2)"><img src="img/fotos/terco-manto-de-maria.jpg?v=2" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Manto de Maria</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-carmelo.jpg?v=2)"><img src="img/fotos/terco-carmelo.jpg?v=2" alt="Terço Carmelo, em tons de castanho e creme, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Carmelo</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-arco-iris-aberto.jpg?v=2)"><img src="img/fotos/terco-arco-iris-aberto.jpg?v=2" alt="Terço Arco-íris, com contas de várias cores e cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Arco-íris</figcaption></figure>
     </div>
   </section>
 
