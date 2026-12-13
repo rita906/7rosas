@@ -283,6 +283,11 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
         <div class="field"><label for="cCp">Código postal</label><input id="cCp" inputmode="numeric" maxlength="8" placeholder="0000-000" autocomplete="postal-code"></div>
         <div class="field"><label for="cLocal">Localidade</label><input id="cLocal" autocomplete="address-level2"></div>
       </div>
+      <label class="consent"><input type="checkbox" id="cFat"><span>Quero fatura com contribuinte</span></label>
+      <div class="row" id="cFatDados" hidden>
+        <div class="field"><label for="cNif">NIF</label><input id="cNif" inputmode="numeric" maxlength="9" placeholder="9 algarismos"></div>
+        <div class="field"><label for="cNomeFat">Nome na fatura <span class="hint">(se for outro)</span></label><input id="cNomeFat" autocomplete="organization"></div>
+      </div>
       <fieldset class="metodo" id="metodo"><legend>Como queres pagar?</legend>
         <label class="consent"><input type="radio" name="metodo" value="mbway" checked><span><b>MB WAY</b>: pagas já, numa página segura, e aprovas na app.</span></label>
         <label class="consent"><input type="radio" name="metodo" value="transferencia"><span><b>Transferência bancária</b>: o teu terço fica reservado 24 horas, para transferires e nos enviares o comprovativo.</span></label>
@@ -641,6 +646,9 @@ document.querySelectorAll(".quadrados .q").forEach(q=>{
 // o código postal escreve-se só com números: o tracinho entra sozinho depois dos quatro primeiros
 $("cCp").addEventListener("input",e=>{const d=e.target.value.replace(/\D/g,"").slice(0,7);e.target.value=d.length>4?d.slice(0,4)+"-"+d.slice(4):d});
 $("dados").addEventListener("submit",e=>{e.preventDefault();comprar()});
+// a fatura com contribuinte: o NIF só se pede a quem a quer
+$("cFat").addEventListener("change",e=>{$("cFatDados").hidden=!e.target.checked;if(e.target.checked)$("cNif").focus()});
+$("cNif").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,9)});
 
 // Comprar: o servidor guarda os terços 30 minutos e devolve a página de pagamento da Stripe
 async function comprar(){
@@ -649,10 +657,11 @@ async function comprar(){
   // primeiro toque: pede os dados de envio; segundo: confere-os e segue para o pagamento
   if($("dados").hidden){$("dados").hidden=false;atualizar();$("dados").scrollIntoView({behavior:"smooth",block:"center"});$("cNome").focus({preventScroll:true});return}
   const v=id=>$(id).value.trim();
-  const cliente={nome:v("cNome"),tel:v("cTel"),email:v("cEmail"),morada:v("cMorada"),cp:v("cCp"),localidade:v("cLocal"),consentimento:$("cAut").checked};
+  const cliente={nome:v("cNome"),tel:v("cTel"),email:v("cEmail"),morada:v("cMorada"),cp:v("cCp"),localidade:v("cLocal"),consentimento:$("cAut").checked,nif:$("cFat").checked?v("cNif").replace(/\D/g,""):"",nomeFiscal:$("cFat").checked?v("cNomeFat"):""};
   const falta=[];if(!cliente.nome)falta.push("o nome");if(cliente.tel.replace(/\D/g,"").length<9)falta.push("o telemóvel");
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.email))falta.push("um email válido");if(cliente.morada.length<5)falta.push("a morada");
   if(!/^\d{4}-\d{3}$/.test(cliente.cp))falta.push("o código postal completo (0000-000)");if(!cliente.localidade)falta.push("a localidade");
+  if($("cFat").checked&&!/^\d{9}$/.test(cliente.nif))falta.push("o NIF com 9 algarismos (ou tira o visto da fatura)");
   if(!cliente.consentimento)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;$("dados").scrollIntoView({behavior:"smooth",block:"center"});return}
   bt.disabled=true;bt.textContent="A registar a tua compra…";

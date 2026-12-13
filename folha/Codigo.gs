@@ -766,6 +766,10 @@ function checkout_(corpo) {
     cli = { nome: t(c.nome, 80), email: t(c.email, 120).toLowerCase(), tel: t(c.tel, 20), morada: t(c.morada, 160), cp: t(c.cp, 8), localidade: t(c.localidade, 60) };
     if (!cli.nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cli.email) || cli.tel.replace(/\D/g, '').length < 9 || cli.morada.length < 5 ||
       !/^\d{4}-\d{3}$/.test(cli.cp) || !cli.localidade || c.consentimento !== true) return json_({ ok: false, erro: 'dados' });
+    // Fatura com contribuinte (13-12-2026): só para quem a pede na compra. Fica na encomenda, e a Rita fatura à mão.
+    cli.nif = String(c.nif || '').replace(/\D/g, '');
+    cli.nomeFiscal = t(c.nomeFiscal, 80);
+    if (cli.nif && !/^\d{9}$/.test(cli.nif)) return json_({ ok: false, erro: 'dados' });
   }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -796,7 +800,8 @@ function checkout_(corpo) {
       // essa conta ignoram os pagamentos com esta marca. Sem ela, a compra de um terço abria um acesso pago ao TOP Club.
       payment_intent_data: { metadata: { sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') } },
       metadata: Object.assign({ sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') },
-        cli ? { nome: cli.nome, tel: cli.tel, morada: cli.morada, cp: cli.cp, localidade: cli.localidade, consentimento: new Date().toISOString() } : {})
+        cli ? Object.assign({ nome: cli.nome, tel: cli.tel, morada: cli.morada, cp: cli.cp, localidade: cli.localidade, consentimento: new Date().toISOString() },
+          cli.nif ? { nif: cli.nif } : {}, cli.nif && cli.nomeFiscal ? { nome_fiscal: cli.nomeFiscal } : {}) : {})
     }));
     const f = folhaPecas_();
     escolhidas.forEach(p => {
@@ -817,13 +822,13 @@ function reservarTransferencia_(escolhidas, cli, agora) {
   const texto = textoPorCor_(escolhidas);
   const morada = `${cli.morada}, ${cli.cp} ${cli.localidade}`;
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), cli.nome, "'" + cli.tel, 'CTT', morada, '', '', texto,
+  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), cli.nome, "'" + cli.tel, 'CTT', morada, cli.nif ? "'" + cli.nif : '', cli.nif ? cli.nomeFiscal || '' : '', texto,
     escolhidas.length, total, `Transferência: à espera até ${ateTxt}`, false, false, '', '', cli.email, codigo]]);
   const f = folhaPecas_();
   escolhidas.forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Reservado', ate, trf_(numero)]]));
   const ref = `Sete Rosas ${numero}`;
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} por transferência (${eur_(total)})`,
-    `${cli.nome} · ${cli.tel} · ${cli.email}\n\n${texto}\n\nTotal: ${eur_(total)}, por transferência, até ${ateTxt}.\nMorada: ${morada}\n\n` +
+    `${cli.nome} · ${cli.tel} · ${cli.email}\n\n${texto}\n\nTotal: ${eur_(total)}, por transferência, até ${ateTxt}.\nMorada: ${morada}${cli.nif ? '\nQuer fatura com contribuinte: ' + cli.nif + (cli.nomeFiscal ? ', ' + cli.nomeFiscal : '') : ''}\n\n` +
     `O comprovativo chega como resposta a este email do cliente, com o n.º ${numero} no assunto. Quando o dinheiro chegar, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel.\n\nFolha: ${ss.getUrl()}`);
   try {
     MailApp.sendEmail({ to: cli.email, name: 'Sete Rosas', subject: `Sete Rosas: a tua encomenda n.º ${numero}`,
@@ -973,14 +978,14 @@ function encomendaPaga_(s, minhas, f) {
   const a = env.address || cd.address || {};
   const morada = [env.name && env.name !== cd.name ? env.name : '', a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state].filter(Boolean).join(', ');
   const m = s.metadata || {};
-  const p = m.cp ? { nome: m.nome, email: cd.email || s.customer_email || '', tel: m.tel, entrega: 'CTT', morada: `${m.morada}, ${m.cp} ${m.localidade}` }
+  const p = m.cp ? { nome: m.nome, email: cd.email || s.customer_email || '', tel: m.tel, entrega: 'CTT', morada: `${m.morada}, ${m.cp} ${m.localidade}`, nif: m.nif || '', nomeFiscal: m.nome_fiscal || '' }
     : { nome: cd.name || env.name || '', email: cd.email || '', tel: cd.phone || '', entrega: 'CTT', morada };
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const total = (s.amount_total || 0) / 100;
   const texto = textoPorCor_(minhas);
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, '', '', texto,
+  enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, p.nif ? "'" + p.nif : '', p.nomeFiscal || '', texto,
     minhas.length, total, 'Pago por MB WAY na Stripe (' + s.id + ')', true, false, '', '', p.email, codigo]]);
   const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm');
   minhas.forEach(x => f.getRange(x.linha, PECAS.estado, 1, 4).setValues([['Vendido', '', s.id, numero + '|' + hoje]]));
@@ -991,7 +996,7 @@ function encomendaPaga_(s, minhas, f) {
     if (i >= 0) { const cel = stock.getRange(i + 2, 3); cel.setValue((Number(cel.getValue()) || 0) + 1); }
   });
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} paga (${eur_(total)})`,
-    `${p.nome} · ${p.tel} · ${p.email}\n\n${texto}\n\nTotal: ${eur_(total)}, pago por MB WAY.\nMorada: ${p.morada}\n\n` +
+    `${p.nome} · ${p.tel} · ${p.email}\n\n${texto}\n\nTotal: ${eur_(total)}, pago por MB WAY.\nMorada: ${p.morada}${p.nif ? '\nQuer fatura com contribuinte: ' + p.nif + (p.nomeFiscal ? ', ' + p.nomeFiscal : '') : ''}\n\n` +
     `Folha: ${ss.getUrl()}`);
   try { confirmarPaga_(p, numero, texto, total); } catch (err) { console.error(err); }
   return numero;
