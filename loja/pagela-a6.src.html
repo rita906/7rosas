@@ -142,7 +142,27 @@ h1.pequeno{font-size:15pt !important}
 .grupo + .grupo::before{font-size:8pt !important;margin:0 0 0.8mm !important}
 .citacao{font-size:8pt !important}
 .sempre{margin:1mm 0 0;font-family:"IM Fell English",Georgia,serif;font-style:italic;color:var(--gold);font-size:8pt;line-height:1.25;text-align:center}
+/* acabamento para a gráfica (13-12-2026): listas alinhadas pela mesma margem, flor e citação com ar, verso mais cheio */
+.grupos{display:grid !important;grid-template-columns:max-content;justify-content:center;align-content:space-evenly}
+.grupo ol{display:grid !important}
+.grupo + .grupo::before{margin:0 0 1.2mm !important}
+.citacao{margin-top:1.6mm !important}
+.terco-desenho{width:42mm !important}
+.como-lado{gap:3mm !important}
+.como-lado .passos{gap:3.8mm !important}
+.como-lado .passos li{font-size:9.2pt !important}
+.como-lado .seq{font-size:8.8pt !important;padding:1.4mm 2mm !important;white-space:nowrap}
 </style>
+<script>
+/* Ficheiro da gráfica: abrir com ?sangria no fim do endereço. A página passa a 111 x 154 mm (A6 mais 3 mm de sangria a toda a volta);
+   o fundo creme enche a sangria e tudo o resto fica no mesmo sítio em relação ao corte. */
+if(location.search.indexOf('sangria')>=0){var e=document.createElement('style');e.textContent=
+'@page{size:111mm 154mm;margin:0}'+
+'.page{width:111mm !important;height:154mm !important;padding:11mm 11.5mm 10.5mm !important}'+
+'.page::before{inset:6.2mm !important}.page::after{inset:7.4mm !important}'+
+'.c.tl{top:8.4mm;left:8.8mm}.c.tr{top:8.4mm;right:8.8mm}.c.bl{bottom:8.4mm;left:8.8mm}.c.br{bottom:8.4mm;right:8.8mm}';
+document.head.appendChild(e)}
+</script>
 </head>
 <body>
 
@@ -163,7 +183,7 @@ h1.pequeno{font-size:15pt !important}
       <ol><li><span>1.º</span>A Ressurreição de Jesus</li><li><span>2.º</span>A Ascensão de Jesus ao Céu</li><li><span>3.º</span>A Vinda do Espírito Santo</li><li><span>4.º</span>A Assunção de Nossa Senhora ao Céu</li><li><span>5.º</span>A Coroação de Nossa Senhora</li></ol>
     </div>
   </div>
-  <p class="citacao">"Rezem o terço todos os dias."<br>Nossa Senhora em Fátima, 13 de maio de 1917</p>
+  <p class="citacao">«Rezem o terço todos os dias.»<br>Nossa Senhora em Fátima, 13 de maio de 1917</p>
 </section>
 
 <section class="page"><span class="c tl">❦</span><span class="c tr">❦</span><span class="c bl">❦</span><span class="c br">❦</span>

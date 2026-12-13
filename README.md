@@ -8,6 +8,7 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Encomendas, stock, custos, pedidos e opiniões: Google Sheet "Sete Rosas: gestão", com o código em `folha/` (Apps Script). O código copia-se para o editor da folha e publica-se como app web (versão nova a cada mudança).
 - Back office: a página Painel servida pela app web, com chave. O link está em PAINEL-PRIVADO.txt, que não vai para o GitHub.
 - Pagela impressa: `loja/pagela-a6-frente-e-verso.pdf`, um só cartão A6 frente e verso (mistérios / como rezar), que segue com o terço. Fonte em `loja/pagela-a6.src.html` (Rita e Bernardo, 13-12-2026).
+- Ficheiro para a gráfica: `loja/pagela-a6-grafica-com-sangria.pdf`, 111 x 154 mm (o A6 de 105 x 148 mm com 3 mm de sangria a toda a volta, sem marcas de corte, cores em RGB). Gera-se da mesma fonte, com `?sangria` no fim do endereço.
 - Pagela do email: `pagela-como-rezar-o-terco.pdf` (4 páginas A5: as duas faces da pagela impressa, as orações em português e as orações em latim), anexada ao email de confirmação a partir do ramo `main`. Fonte em `loja/pagela.src.html`.
 - Os dois PDFs geram-se com o Chrome: `--headless --no-pdf-header-footer --print-to-pdf=<pdf> file://<fonte>`.
 - As pagelas levam só os três grupos de mistérios, sem os luminosos: gozosos à segunda e quinta, dolorosos à terça e sexta, gloriosos à quarta, sábado e domingo (Rita e Bernardo, 13-12-2026).
