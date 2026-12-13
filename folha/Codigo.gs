@@ -578,7 +578,7 @@ function doPost(e) {
   if (corpo.tipo === 'checkout') return checkout_(corpo);
   if (corpo.tipo === 'espera') return espera_(corpo);
   if (corpo.tipo === 'pdf') return pedirPdf_(corpo);
-  if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t, corpo.cor));
+  if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t, corpo));
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let p, numero, texto, total, especiais;
@@ -671,7 +671,8 @@ function textoPorCor_(pecas) {
   return Object.keys(n).map(c => `${n[c]} × Terço ${nomeCor_(c)}`).join('\n');
 }
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
-const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6 };
+const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6, quantidade: 7 };
+const MAX_ESPERA = 10;   // até 10 terços de cada cor por pessoa, na lista de espera
 const SEM_COR = 'Qualquer cor';
 // O nome que o cliente lê: o terço das cores do arco-íris chama-se Arco da Aliança (Génesis 9,13), desde 13-12-2026.
 // Na folha, no stock e no painel a cor continua a ser «Arco-íris», para não partir os dados que já existem.
@@ -688,12 +689,38 @@ function folha_(nome, cab) {
   return f;
 }
 const folhaPecas_ = () => folha_('Peças', ['N.º', 'Data', 'Cor', 'Quem fez', 'Fotografia', 'Estado', 'Reservado até', 'Sessão Stripe', 'Encomenda']);
-// A coluna do consentimento (RGPD) juntou-se a 13-12-2026: numa folha que já existia, escreve-se o cabeçalho que falta
+// As colunas do consentimento (RGPD) e da quantidade juntaram-se a 13-12-2026: numa folha que já existia, escreve-se o
+// cabeçalho que falta. Uma linha por cor; uma linha antiga, sem quantidade, conta como 1 terço.
 const folhaEspera_ = () => {
-  const f = folha_('Lista de espera', ['Data', 'Cor', 'Nome', 'Email', 'Avisado em', 'Consentimento']);
+  const f = folha_('Lista de espera', ['Data', 'Cor', 'Nome', 'Email', 'Avisado em', 'Consentimento', 'Quantidade']);
   if (!f.getRange(1, ESPERA.consentimento).getValue()) f.getRange(1, ESPERA.consentimento).setValue('Consentimento').setFontWeight('bold');
+  if (!f.getRange(1, ESPERA.quantidade).getValue()) f.getRange(1, ESPERA.quantidade).setValue('Quantidade').setFontWeight('bold');
   return f;
 };
+const qtdEspera_ = v => Math.max(1, Math.floor(Number(v)) || 1);
+// Os pedidos que vêm do site: [{cor, q}], cada cor uma vez, de 1 a 10; uma página antiga manda só {cor}, que vale 1
+function pedidosEspera_(corpo, semCorVale) {
+  const lista = Array.isArray(corpo.pedidos) ? corpo.pedidos : (corpo.cor ? [{ cor: corpo.cor, q: 1 }] : []);
+  const porCor = {};
+  lista.forEach(x => {
+    const cor = String(x && x.cor || ''), q = Math.floor(Number(x && x.q));
+    if (!(BASES.includes(cor) || (semCorVale && cor === SEM_COR)) || !(q >= 1)) return;
+    porCor[cor] = Math.min(MAX_ESPERA, q);
+  });
+  return Object.keys(porCor).map(cor => ({ cor, q: porCor[cor] }));
+}
+// Escreve os pedidos de um email: a cor em que já está à espera (e ainda não foi avisado) fica com a quantidade nova
+function gravarEspera_(email, nome, pedidos, consentimento) {
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  const linhas = n > 0 ? f.getRange(2, 1, n, 5).getValues() : [];
+  let fim = n + 2;
+  pedidos.forEach(x => {
+    const i = linhas.findIndex(r => String(r[3]).trim().toLowerCase() === email && String(r[1]) === x.cor && !r[4]);
+    if (i >= 0) { f.getRange(i + 2, ESPERA.quantidade).setValue(x.q); if (nome && !linhas[i][2]) f.getRange(i + 2, ESPERA.nome).setValue(nome); return; }
+    f.getRange(fim++, 1, 1, 7).setValues([[new Date(), x.cor, nome, email, '', consentimento ? new Date() : '', x.q]]);
+  });
+}
 
 function fotoUrl_(id) { return id ? `https://lh3.googleusercontent.com/d/${id}=w900` : ''; }
 
@@ -1044,10 +1071,12 @@ function ligarVigia() {
 }
 
 function espera_(corpo) {
-  const cor = String(corpo.cor || ''), nome = String(corpo.nome || '').trim().slice(0, 80), email = String(corpo.email || '').trim().slice(0, 120);
-  if (!BASES.includes(cor) || !nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false, erro: 'dados' });
-  const f = folhaEspera_();
-  f.getRange(primeiraVazia_(f, ESPERA.cor), 1, 1, 6).setValues([[new Date(), cor, nome, email, '', corpo.consentimento === true ? new Date() : '']]);
+  const pedidos = pedidosEspera_(corpo, false), nome = String(corpo.nome || '').trim().slice(0, 80);
+  const email = String(corpo.email || '').trim().toLowerCase().slice(0, 120);
+  if (!pedidos.length || !nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false, erro: 'dados' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { gravarEspera_(email, nome, pedidos, corpo.consentimento === true); } finally { lock.releaseLock(); }
   return json_({ ok: true });
 }
 
@@ -1104,10 +1133,11 @@ function pedirPdf_(corpo) {
 // O botão do email abre o site com o número do pedido e a assinatura (o email não vai no endereço), e é o site que
 // pede a entrada na lista. Abrir o link, só por si, não põe ninguém na lista: há programas de email que abrem os links sozinhos.
 // Não é uma página do Apps Script porque essas falham a quem tem várias contas Google abertas no browser.
-// No site a pessoa escolhe o terço que quer, uma das cores ou «Qualquer cor» (Rita, 13-12-2026); sem cor (página antiga
-// ainda aberta), fica em «Qualquer cor». Quem já está à espera dessa mesma cor não entra duas vezes.
-function entrarNaEspera_(id, t, corPedida) {
-  const cor = BASES.includes(String(corPedida)) ? String(corPedida) : SEM_COR;
+// No site a pessoa diz quantos terços quer de cada cor, ou de «Qualquer cor» (Rita, 13-12-2026); sem nada escolhido (página
+// antiga ainda aberta), fica com 1 em «Qualquer cor». Quem já está à espera dessa mesma cor fica com a quantidade nova.
+function entrarNaEspera_(id, t, corpo) {
+  const pedidos = pedidosEspera_(corpo || {}, true);
+  if (!pedidos.length) pedidos.push({ cor: SEM_COR, q: 1 });
   const linha = Math.floor(Number(id));
   if (!(linha >= 2)) return { ok: false };
   const email = String(folhaPdf_().getRange(linha, PDFS.email).getValue() || '').trim().toLowerCase();
@@ -1115,10 +1145,7 @@ function entrarNaEspera_(id, t, corPedida) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const f = folhaEspera_();
-    const n = primeiraVazia_(f, ESPERA.cor) - 2;
-    const ja = n > 0 && f.getRange(2, 1, n, 5).getValues().some(r => String(r[3]).trim().toLowerCase() === email && String(r[1]) === cor && !r[4]);
-    if (!ja) f.getRange(n + 2, 1, 1, 6).setValues([[new Date(), cor, '', email, '', new Date()]]);
+    gravarEspera_(email, '', pedidos, true);
     const g = folhaPdf_();
     if (!g.getRange(linha, PDFS.espera).getValue()) g.getRange(linha, PDFS.espera).setValue(new Date());
   } finally { lock.releaseLock(); }
@@ -1131,15 +1158,21 @@ function lojaPainel(chave) {
   const props = PropertiesService.getScriptProperties();
   const f = folhaEspera_();
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
-  const espera = n > 0 ? f.getRange(2, 1, n, 5).getValues().filter(r => r[1]).map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]), avisado: !!r[4] })) : [];
-  const porCor = {};
-  BASES.concat([SEM_COR]).forEach(b => { porCor[b] = espera.filter(e => e.cor === b && !e.avisado).length; });
+  const espera = n > 0 ? f.getRange(2, 1, n, 7).getValues().filter(r => r[1] && !r[4])
+    .map(r => ({ cor: String(r[1]), nome: String(r[2]), email: String(r[3]).trim().toLowerCase(), q: qtdEspera_(r[6]) })) : [];
+  // Por cor: quantos terços se pedem e quantas pessoas os pedem
+  const porCor = {}, pessoasPorCor = {};
+  BASES.concat([SEM_COR]).forEach(b => {
+    const d = espera.filter(e => e.cor === b);
+    porCor[b] = d.reduce((s, e) => s + e.q, 0);
+    pessoasPorCor[b] = new Set(d.map(e => e.email)).size;
+  });
   const sk = props.getProperty('STRIPE_SK') || '';
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim', proxima: props.getProperty('LOJA_PROXIMA') || '',
     stripe: sk ? (sk.startsWith('sk_live') || sk.startsWith('rk_live') ? 'real' : 'teste') : '',
     metodo: METODO,
-    esperaPorCor: porCor, esperaTotal: espera.filter(e => !e.avisado).length,
+    esperaPorCor: porCor, esperaPessoasPorCor: pessoasPorCor, esperaTotal: new Set(espera.map(e => e.email)).size,
     pecas: lerPecas_().map(p => ({ id: p.id, cor: p.cor, quem: p.quem, foto: fotoUrl_(p.foto), estado: p.estado, encomenda: p.encomenda.split('|')[0] }))
   };
 }
@@ -1213,16 +1246,27 @@ function avisarEspera(chave) {
   const f = folhaEspera_();
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
   if (n < 1) return 0;
-  const linhas = f.getRange(2, 1, n, 5).getValues();
-  let enviados = 0;
+  // Uma pessoa pode estar à espera de várias cores (uma linha por cor): recebe um só email, com tudo o que pediu
+  const linhas = f.getRange(2, 1, n, 7).getValues();
+  const porEmail = {};
   linhas.forEach((r, i) => {
     if (!r[1] || r[4]) return;
-    MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: saiu uma fornada nova',
-      htmlBody: emailHtml_([primeiroNome_(r[2]) ? `Olá ${escapar_(primeiroNome_(r[2]))},` : 'Olá,',
-        BASES.includes(String(r[1])) ? `Saiu agora uma fornada nova, e há terços ${escapar_(nomeCor_(r[1]))} à espera. São poucos, e quem comprar primeiro leva-os.`
-          : 'Saiu agora uma fornada nova. Os terços são poucos, e quem comprar primeiro leva-os.',
+    const em = String(r[3]).trim().toLowerCase();
+    if (!porEmail[em]) porEmail[em] = { nome: '', itens: [], linhas: [] };
+    if (r[2] && !porEmail[em].nome) porEmail[em].nome = String(r[2]);
+    porEmail[em].itens.push({ cor: String(r[1]), q: qtdEspera_(r[6]) });
+    porEmail[em].linhas.push(i + 2);
+  });
+  let enviados = 0;
+  Object.keys(porEmail).forEach(em => {
+    const p = porEmail[em];
+    const t = p.itens.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
+    const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
+    MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: 'Sete Rosas: saiu uma fornada nova',
+      htmlBody: emailHtml_([primeiroNome_(p.nome) ? `Olá ${escapar_(primeiroNome_(p.nome))},` : 'Olá,',
+        `Saiu agora uma fornada nova. Na lista de espera pediste ${pediste}. Os terços são poucos, e quem comprar primeiro leva-os.`,
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
-    f.getRange(i + 2, ESPERA.avisado).setValue(new Date());
+    p.linhas.forEach(l => f.getRange(l, ESPERA.avisado).setValue(new Date()));
     enviados++;
   });
   return enviados;

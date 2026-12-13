@@ -768,7 +768,7 @@ function desenharLoja(){
   });
   const e = $('esperaP');
   e.innerHTML = L.esperaTotal ? '' : '<p class="note">Ninguém na lista de espera.</p>';
-  CORES_LOJA.concat(['Qualquer cor']).forEach(c => { if (L.esperaPorCor[c]) { const p = document.createElement('p'); p.innerHTML = '<b></b> '; p.querySelector('b').textContent = c + ':'; p.append(L.esperaPorCor[c] + (L.esperaPorCor[c] === 1 ? ' pessoa' : ' pessoas')); e.appendChild(p); } });
+  CORES_LOJA.concat(['Qualquer cor']).forEach(c => { if (L.esperaPorCor[c]) { const p = document.createElement('p'); p.innerHTML = '<b></b> '; p.querySelector('b').textContent = c + ':'; const np = (L.esperaPessoasPorCor || {})[c] || 0; p.append(L.esperaPorCor[c] + (L.esperaPorCor[c] === 1 ? ' terço' : ' terços') + (np ? ' (' + np + (np === 1 ? ' pessoa)' : ' pessoas)') : '')); e.appendChild(p); } });
   $('btAvisar').hidden = !L.esperaTotal;
   $('btAvisar').textContent = 'Avisar a lista por email (' + L.esperaTotal + ')';
 }

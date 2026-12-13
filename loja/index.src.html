@@ -100,6 +100,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .qtd button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);background:var(--paper);font:inherit;font-size:22px;line-height:1;color:var(--gold);cursor:pointer}
 .qtd button:disabled{opacity:.35;cursor:default}
 .qtd b{min-width:22px;text-align:center;font-size:18px}
+/* lista de espera: quantos terços de cada cor (Rita, 13-12-2026) */
+.qcores{display:grid;gap:8px}
+.qcor{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:6px 8px 6px 14px;font-weight:700;text-align:left}
+.qcor.on{border-color:var(--gold);background:#fff;box-shadow:0 0 0 2px var(--gold-soft)}
+.qcor .nm{display:inline-flex;align-items:center;gap:8px}
+.qcor .pt{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(120,90,60,.2);flex:none}
+.qcor .qtd{padding:0;gap:10px}
+.qcor .qtd button{width:36px;height:36px;font-size:20px}
 .peca:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .lupa{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,253,249,.9);border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .vazio{color:var(--muted);font-style:italic}
@@ -288,8 +296,8 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
     <form class="espera" id="espera" hidden novalidate>
       <h3 id="esperaTit">Lista de espera</h3>
-      <p class="hint" id="esperaTxt">Fazemos os terços pedidos na lista de espera para a próxima fornada, e avisamos-te por email no dia em que sair. Quem comprar primeiro leva-o, por isso fica atenta.</p>
-      <div class="chips" id="eCores" role="group" aria-label="A cor que queres"></div>
+      <p class="hint" id="esperaTxt">Diz quantos queres de cada cor. Fazemos os terços pedidos na lista de espera para a próxima fornada, e avisamos-te por email no dia em que sair. Quem comprar primeiro leva-o, por isso fica atenta.</p>
+      <div class="qcores" id="eCores" role="group" aria-label="Quantos terços queres de cada cor"></div>
       <div class="row">
         <div class="field"><label for="eNome">Nome</label><input id="eNome" autocomplete="name"></div>
         <div class="field"><label for="eEmail">Email</label><input id="eEmail" type="email" autocomplete="email"></div>
@@ -497,7 +505,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <p class="ornament">✠</p>
     <h2 id="t-obg">Obrigada!</h2>
     <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e as orações do terço em PDF.</p>
-    <div class="chips" id="obgCores" role="group" aria-label="O terço que gostavas" hidden style="margin:14px 0"></div>
+    <div class="qcores" id="obgCores" role="group" aria-label="Quantos terços gostavas de cada cor" hidden style="margin:14px 0"></div>
     <button type="button" class="btn" id="obgBt">Fechar</button>
   </div>
 </div>
@@ -514,7 +522,7 @@ const CORES=[
   {id:"Arco-íris",pt:"conic-gradient(#f2b8c6,#f7cfa8,#f3df98,#bcd9b0,#b6cfee,#cfc0ea,#f2b8c6)"}];
 // O que vem do servidor: se a pré-venda está aberta e os terços que há, cada um com a sua fotografia
 let loja={aberta:true,proxima:"",pecas:null,limite:0};
-let filtro=null, sel=[], corEspera=null;
+let filtro=null, sel=[], espera={};
 const $=id=>document.getElementById(id);
 // O nome que se mostra: o terço das cores do arco-íris chama-se Arco da Aliança (Génesis 9,13). Na folha a cor continua a ser «Arco-íris».
 const nome=c=>c==="Arco-íris"?"Arco da Aliança":c;
@@ -532,7 +540,7 @@ function desenhar(){
   const ch=$("chips");ch.innerHTML="";
   if(loja.aberta&&loja.pecas&&loja.pecas.length){
     chip(ch,null,!filtro,["Todos",String(totalPecas())],()=>{filtro=null;atualizar()});
-    CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[nome(c.id),n?String(n):"esgotado"],()=>{filtro=c.id;corEspera=c.id;atualizar()})});
+    CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[nome(c.id),n?String(n):"esgotado"],()=>{filtro=c.id;espera[c.id]=espera[c.id]||1;atualizar()})});
   }
   const box=$("pecas");box.innerHTML="";
   const lista=(loja.pecas||[]).filter(p=>!loja.aberta||!filtro||p.cor===filtro);
@@ -550,7 +558,7 @@ function desenhar(){
     g.fotos.slice(0,2).forEach((f,i)=>{const im=document.createElement("img");im.loading="lazy";im.src=f;im.alt="Terço "+nome(p.cor)+(dupla?", exemplo "+(i+1):varios?"":", n.º "+p.id);b.querySelector(".fotos").append(im)});
     if(dupla){const ex=document.createElement("span");ex.className="ex";ex.textContent="Dois exemplos: as cores das contas variam de terço para terço.";b.querySelector(".leg").append(ex)}
     b.querySelector("b").textContent=nome(p.cor);b.querySelector(".leg span").textContent=(g.ps.length===1&&loja.aberta&&!varios?"n.º "+p.id:g.ps.length===1?"Resta 1":"Restam "+g.ps.length)+" · 20 €";
-    if(!loja.aberta){b.onclick=()=>{corEspera=p.cor;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";if(dupla)w0.style.gridColumn="1 / -1";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
+    if(!loja.aberta){b.onclick=()=>{espera[p.cor]=espera[p.cor]||1;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";if(dupla)w0.style.gridColumn="1 / -1";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
     const w=document.createElement("div");w.style.position="relative";if(dupla)w.style.gridColumn="1 / -1";w.append(b);
@@ -571,9 +579,28 @@ function desenhar(){
   const v=$("vazio");
   v.hidden=!(loja.aberta&&loja.pecas&&!lista.length);
   v.textContent=filtro?"Os terços "+nome(filtro)+" esgotaram. Põe-te na lista de espera aqui em baixo.":"Esgotou. Obrigada a todas as famílias!";
-  const ec=$("eCores");ec.innerHTML="";
-  CORES.forEach(c=>chip(ec,c,corEspera===c.id,[nome(c.id)],()=>{corEspera=c.id;atualizar()}));
+  qtdCores($("eCores"),espera,CORES);
 }
+// A lista de espera por quantidades: uma linha por cor, com − e +, até 10 de cada (Rita, 13-12-2026)
+const MAX_ESPERA=10;
+function qtdCores(box,q,cores){
+  box.innerHTML="";
+  cores.forEach(c=>{
+    const n=q[c.id]||0, r=document.createElement("div");r.className="qcor"+(n?" on":"");
+    r.innerHTML='<span class="nm"></span><span class="qtd"><button type="button">−</button><b></b><button type="button">+</button></span>';
+    if(c.pt){const d=document.createElement("span");d.className="pt";d.style.background=c.pt;r.querySelector(".nm").append(d)}
+    const rot=c.pt?nome(c.id):c.id;r.querySelector(".nm").append(rot);r.querySelector("b").textContent=n;
+    const [menos,mais]=r.querySelectorAll("button");
+    menos.setAttribute("aria-label","Menos um "+rot);mais.setAttribute("aria-label","Mais um "+rot);
+    menos.disabled=!n;mais.disabled=n>=MAX_ESPERA;
+    menos.onclick=()=>{q[c.id]=Math.max(0,n-1);qtdCores(box,q,cores)};
+    mais.onclick=()=>{q[c.id]=Math.min(MAX_ESPERA,n+1);qtdCores(box,q,cores)};
+    box.append(r);
+  });
+}
+const pedidosDe=q=>Object.keys(q).filter(c=>q[c]>0).map(c=>({cor:c,q:q[c]}));
+// «2 × Rosa de Lisieux e 1 × Carmelo»
+const textoPedidos=ps=>{const t=ps.map(x=>x.q+" × "+(x.cor==="Qualquer cor"?"qualquer cor":nome(x.cor)));return t.length>1?t.slice(0,-1).join(", ")+" e "+t[t.length-1]:t[0]};
 function verGrande(p){
   const d=document.createElement("div");d.className="grande-foto";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Terço "+nome(p.cor)+", n.º "+p.id);
   d.innerHTML='<img alt=""><div class="acoes"><button type="button" class="btn">Quero este</button><button type="button" class="btn ghost">Fechar</button></div>';
@@ -669,15 +696,15 @@ async function comprar(){
 
 $("espera").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("eErro"),bt=$("eBt");
-  const quem=$("eNome").value.trim(),email=$("eEmail").value.trim(),cor=corEspera;
-  const falta=[];if(!cor)falta.push("a cor");if(!quem)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("eAut").checked)falta.push("autorizares o tratamento dos dados");
+  const quem=$("eNome").value.trim(),email=$("eEmail").value.trim(),pedidos=pedidosDe(espera);
+  const falta=[];if(!pedidos.length)falta.push("escolheres pelo menos um terço (carrega no + da cor)");if(!quem)falta.push("o nome");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))falta.push("um email válido");if(!$("eAut").checked)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;return}
   err.hidden=true;bt.disabled=true;bt.textContent="A guardar…";
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",cor,nome:quem,email,consentimento:true})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"espera",pedidos,nome:quem,email,consentimento:true})});
     const j=await r.json();if(!j.ok)throw new Error("erro");
-    $("eOk").textContent="Ficaste na lista do "+nome(cor)+". Avisamos-te por email quando sair a próxima fornada.";$("eOk").hidden=false;
-    $("eNome").value="";$("eEmail").value="";$("eAut").checked=false;
+    $("eOk").textContent="Ficaste na lista de espera: "+textoPedidos(pedidos)+". Avisamos-te por email quando sair a próxima fornada.";$("eOk").hidden=false;
+    espera={};qtdCores($("eCores"),espera,CORES);$("eNome").value="";$("eEmail").value="";$("eAut").checked=false;
   }catch(x){err.textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto.";err.hidden=false}
   finally{bt.disabled=false;bt.textContent="Avisem-me da próxima";}
 });
@@ -698,20 +725,20 @@ $("pdf").addEventListener("submit",async e=>{
 });
 
 // O botão «Quero ficar na lista de espera» do email do PDF traz ?lista=<n.º do pedido>&t=<assinatura>
-// A pessoa escolhe primeiro o terço que quer (uma das cores ou qualquer cor), e só depois entra na lista (Rita, 13-12-2026)
+// A pessoa escolhe primeiro quantos terços quer de cada cor (ou de qualquer cor), e só depois entra na lista (Rita, 13-12-2026)
 (function(){const q=new URLSearchParams(location.search);if(!q.get("lista"))return;
   const id=q.get("lista"),t=q.get("t")||"";history.replaceState(null,"",location.pathname);
-  const box=$("obgCores"),bt=$("obgBt");let cor=null;
+  const box=$("obgCores"),bt=$("obgBt"),qe={},cores=CORES.concat([{id:"Qualquer cor",pt:null}]);
   const dizer=m=>{$("obgTxt").textContent=m;box.hidden=true;bt.textContent="Fechar";bt.disabled=false;bt.onclick=()=>{$("obrigada").hidden=true}};
-  const chips=()=>{box.innerHTML="";CORES.concat([{id:"Qualquer cor",pt:null}]).forEach(c=>chip(box,c.pt?c:null,cor===c.id,[c.pt?nome(c.id):c.id],()=>{cor=c.id;chips()}))};
   $("t-obg").textContent="Que terço gostavas?";
-  $("obgTxt").textContent="Escolhe a cor e avisamos-te por email no dia em que sair a próxima fornada.";
-  box.hidden=false;chips();bt.textContent="Pôr-me na lista de espera";$("obrigada").hidden=false;
+  $("obgTxt").textContent="Diz quantos queres de cada cor, e avisamos-te por email no dia em que sair a próxima fornada.";
+  box.hidden=false;qtdCores(box,qe,cores);bt.textContent="Pôr-me na lista de espera";$("obrigada").hidden=false;
   bt.onclick=()=>{
-    if(!cor){$("obgTxt").textContent="Toca primeiro na cor do terço que queres.";return}
+    const pedidos=pedidosDe(qe);
+    if(!pedidos.length){$("obgTxt").textContent="Carrega primeiro no + da cor que queres.";return}
     bt.disabled=true;bt.textContent="A guardar…";
-    fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"lista",id,t,cor})}).then(r=>r.json())
-      .then(j=>{$("t-obg").textContent=j.ok?"Obrigada!":"Link inválido";dizer(j.ok?"Já estás na lista de espera"+(cor==="Qualquer cor"?"":" do "+nome(cor))+". Avisamos-te por email no dia em que sair a próxima fornada.":"Este link já não é válido. Pede o PDF outra vez, mais abaixo nesta página.")})
+    fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({tipo:"lista",id,t,pedidos})}).then(r=>r.json())
+      .then(j=>{$("t-obg").textContent=j.ok?"Obrigada!":"Link inválido";dizer(j.ok?"Já estás na lista de espera: "+textoPedidos(pedidos)+". Avisamos-te por email no dia em que sair a próxima fornada.":"Este link já não é válido. Pede o PDF outra vez, mais abaixo nesta página.")})
       .catch(()=>{bt.disabled=false;bt.textContent="Pôr-me na lista de espera";$("obgTxt").textContent="Não conseguimos guardar. Tenta outra vez daqui a um minuto."});
   };
 })();
