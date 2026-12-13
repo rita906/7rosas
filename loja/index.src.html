@@ -598,7 +598,7 @@ function atualizar(){
     $("barra").parentElement.hidden=!lim;$("barra").style.width=(lim?t/lim*100:0)+"%";
   }
   desenhar();
-  const met=loja.metodos||["transferencia"];
+  const met=loja.metodos||["mbway","transferencia"];
   document.querySelectorAll("input[name=metodo]").forEach(r=>{r.closest("label").hidden=!met.includes(r.value);if(!met.includes(r.value)&&r.checked){const o=document.querySelector('input[name=metodo][value="'+met[0]+'"]');if(o)o.checked=true}});
   $("metodo").hidden=met.length<2;
   const n=sel.length, pode=loja.aberta&&n>0;
