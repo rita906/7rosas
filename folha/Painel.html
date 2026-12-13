@@ -748,7 +748,7 @@ function desenharLoja(){
   $('lojaEstado').textContent = L.aberta ? 'A fornada está à venda' : 'A fornada está fechada';
   $('btAbrir').textContent = L.aberta ? 'Fechar a fornada' : 'Abrir a fornada';
   if (document.activeElement !== $('lojaProxima')) $('lojaProxima').value = L.proxima || '';
-  $('lojaPag').textContent = L.metodo === 'transferencia' ? 'Paga-se por transferência para a conta da Azimute.' : L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
+  $('lojaPag').textContent = L.metodo === 'ambos' ? 'Paga-se por MB WAY (Stripe, ' + (L.stripe ? 'modo ' + L.stripe : 'falta a chave') + ') ou por transferência para a conta da Azimute.' : L.metodo === 'transferencia' ? 'Paga-se por transferência para a conta da Azimute.' : L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
   $('lojaChave').hidden = L.stripe === 'real';   // com a chave de teste, o campo continua à vista para se pôr a real
   const box = $('pecasP'); box.innerHTML = '';
   const vis = L.pecas.filter(p => p.estado !== 'Retirado').reverse();

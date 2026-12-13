@@ -655,10 +655,11 @@ function doPost(e) {
 // A chave da Stripe vive nas propriedades do script (STRIPE_SK), e põe-se pelo painel, nunca no código.
 const PRECO_TERCO = 20;
 const RESERVA_MIN = 30;
-// Transferência bancária (Rita, 13-12-2026): para já é a única forma de pagar, porque a Stripe da Azimute avisa o TOP Club
-// de cada pagamento e ele ainda não ignora a marca sete_rosas. Quem compra tem 24 horas para transferir; a reserva cai sozinha
-// no fim desse prazo. A Rita confirma no painel, no botão «O dinheiro chegou». Para voltar ao MB WAY: METODO = 'mbway'.
-const METODO = 'transferencia';
+// Paga-se por MB WAY (na Stripe da Azimute, que o TOP Club ignora pela marca sete_rosas desde 13-12-2026) ou por transferência
+// bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 24 horas para transferir e mandar
+// o comprovativo, e a Rita confirma no painel, no botão «O dinheiro chegou». Para tirar um dos dois, tira-se daqui.
+const METODOS = ['mbway', 'transferencia'];
+const METODO = METODOS.length === 1 ? METODOS[0] : 'ambos';
 const RESERVA_TRF_H = 24;
 const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
 const TITULAR = 'Azimute Total, Lda.';
@@ -720,8 +721,9 @@ function lojaEstado_() {
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim',
     proxima: props.getProperty('LOJA_PROXIMA') || '',
-    pagamento: METODO === 'transferencia' || !!props.getProperty('STRIPE_SK'),
+    pagamento: METODOS.includes('transferencia') || !!props.getProperty('STRIPE_SK'),
     metodo: METODO,
+    metodos: METODOS.filter(m => m !== 'mbway' || !!props.getProperty('STRIPE_SK')),
     preco: PRECO_TERCO,
     restam,
     limite: Math.max(livres.length, ciclo.length),
@@ -771,7 +773,8 @@ function checkout_(corpo) {
     const pecas = lerPecas_();
     const escolhidas = ids.map(id => pecas.find(p => p.id === id));
     if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
-    if (METODO === 'transferencia') {
+    const escolha = METODOS.includes(corpo.metodo) ? corpo.metodo : METODOS.includes('mbway') ? 'mbway' : 'transferencia';
+    if (escolha === 'transferencia') {
       if (!cli) return json_({ ok: false, erro: 'dados' });
       return json_(reservarTransferencia_(escolhidas, cli, agora));
     }
