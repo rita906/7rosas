@@ -3,7 +3,7 @@ import pathlib
 raiz = pathlib.Path(__file__).parent
 # O link do checkout da Hotmart para o e-book «Vamos Conhecer Jesus» (Rita e Bernardo, 13-12-2026).
 # Enquanto estiver vazio, o botão diz «Disponível em breve»; com o link, passa a «Comprar o e-book».
-EBOOK_CHECKOUT = ''
+EBOOK_CHECKOUT = 'https://pay.hotmart.com/G108944067R'
 EBOOK_BOTAO = (f'<a class="btn" id="ebookBt" href="{EBOOK_CHECKOUT}" rel="noopener">Comprar o e-book</a>' if EBOOK_CHECKOUT
                else '<a class="btn" id="ebookBt" href="#ebook" aria-disabled="true">Disponível em breve</a>')
 s = (raiz / 'loja/index.src.html').read_text(encoding='utf-8')
