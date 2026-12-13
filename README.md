@@ -46,3 +46,10 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Apontar seterosas.pt para o GitHub Pages na dominios.pt (a gestão de DNS não guardava a 24-10-2026).
 - Números de MB WAY e WhatsApp; atividade e faturas (falar com o contabilista).
 - Passar a folha e a app para 7rosas@gmail.com e o domínio para titular próprio.
+
+## Transferência e devoluções (13-12-2026, Rita)
+
+- Por agora paga-se só por transferência para a conta da Azimute (`METODO` em `folha/Codigo.gs`). A Stripe da Azimute avisa o TOP Club de cada pagamento, e o MB WAY só volta quando o TOP Club ignorar a marca `sete_rosas` (pedido ao João).
+- Cada reserva gera logo o número da encomenda, que vai no descritivo e no assunto do email. O comprovativo manda-se em resposta a esse email, porque a conta de quem paga pode estar noutro nome. A vigia procura-o no Gmail da Rita e avisa-a.
+- Nada se cancela sozinho: às 24 horas a Rita recebe um email, e só ela cancela, no botão «Cancelar a encomenda» do painel.
+- Uma devolução: o dinheiro só se devolve quando o terço chega de volta. Nesse dia, o terço volta a contar no stock: na folha Peças, o estado volta a «Disponível» e limpam-se a sessão e a encomenda.
