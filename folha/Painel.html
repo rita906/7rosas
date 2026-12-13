@@ -223,7 +223,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
   </section>
 
   <section data-v="inicio">
-    <div class="head"><p class="kicker">A pré-venda</p><h2>O que há para fazer</h2></div>
+    <div class="head"><p class="kicker">A fornada</p><h2>O que há para fazer</h2></div>
     <p class="lead" id="pvEstado"></p>
     <div class="card" id="pvTabela"><p class="loading">…</p></div>
   </section>
@@ -251,12 +251,12 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
   </section>
 
   <section data-v="loja">
-    <div class="head"><p class="kicker">A pré-venda</p><h2>A loja</h2></div>
+    <div class="head"><p class="kicker">A fornada</p><h2>A loja</h2></div>
     <div class="card">
       <p class="estado-loja" id="lojaEstado">…</p>
       <label class="passo" for="lojaProxima">Quando abre a próxima <span style="font-weight:400">(aparece no site com a loja fechada)</span></label>
       <input id="lojaProxima" maxlength="80" placeholder="Ex.: no sábado, 6 de dezembro, às 21h">
-      <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btAbrir">Abrir a pré-venda</button></div>
+      <div class="actions" style="justify-content:center"><button type="button" class="btn" id="btAbrir">Abrir a fornada</button></div>
       <p class="note" id="lojaPag"></p>
       <div id="lojaChave" hidden style="display:grid;gap:8px">
         <label class="passo" for="skStripe">Chave secreta da Stripe <span style="font-weight:400">(Programadores › Chaves de API; começa por sk_ ou rk_)</span></label>
@@ -291,7 +291,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
     <div class="card">
       <div id="esperaP"><p class="loading">…</p></div>
       <div class="actions" style="justify-content:center"><button type="button" class="btn soft" id="btAvisar" hidden>Avisar a lista por email</button></div>
-      <p class="note">Carrega só depois de abrires a pré-venda: vai um email a cada pessoa da lista, uma vez.</p>
+      <p class="note">Carrega só depois de abrires a fornada: vai um email a cada pessoa da lista, uma vez.</p>
     </div>
   </section>
 
@@ -417,7 +417,7 @@ function desenhar(){
   if (pv){
     const v = pv.vendidos, l = pv.limite;
     $('pvEstado').textContent = pv.fechou
-      ? 'A pré-venda fechou a ' + pv.fechou + '. Tudo tem de chegar a casa das famílias até 7 dias depois.'
+      ? 'A fornada fechou a ' + pv.fechou + '. Tudo tem de chegar a casa das famílias até 7 dias depois.'
       : 'Reservados ' + v['Terços'] + ' de ' + l['Terços'] + ' terços, ' + v['Dezenas'] + ' de ' + l['Dezenas'] + ' dezenas e ' +
         v['Sete Irmãs'] + ' de ' + l['Sete Irmãs'] + ' terços Sete Irmãs. Fecha quando esgotarem os terços e as dezenas.';
     const COLS = [['Terço', 'Terço'], ['Terço compacto', 'Compacto'], ['Terço Sete Irmãs', 'Sete Irmãs'], ['Dezena pulseira', 'Pulseira'], ['Dezena porta-chaves', 'Porta-chaves']];
@@ -734,8 +734,8 @@ const CORES_LOJA = ['Rosa de Lisieux', 'Manto de Maria', 'Carmelo', 'Arco-íris'
 let lojaD = null, corFoto = '', novoFoto = '', quemFoto = '', fotoDados = '';
 function desenharLoja(){
   const L = lojaD; if (!L) return;
-  $('lojaEstado').textContent = L.aberta ? 'A pré-venda está aberta' : 'A pré-venda está fechada';
-  $('btAbrir').textContent = L.aberta ? 'Fechar a pré-venda' : 'Abrir a pré-venda';
+  $('lojaEstado').textContent = L.aberta ? 'A fornada está à venda' : 'A fornada está fechada';
+  $('btAbrir').textContent = L.aberta ? 'Fechar a fornada' : 'Abrir a fornada';
   if (document.activeElement !== $('lojaProxima')) $('lojaProxima').value = L.proxima || '';
   $('lojaPag').textContent = L.stripe ? 'Pagamento ligado à Stripe, em modo ' + L.stripe + '.' : 'O pagamento ainda não está ligado: falta a chave da Stripe.';
   $('lojaChave').hidden = L.stripe === 'real';   // com a chave de teste, o campo continua à vista para se pôr a real
@@ -812,7 +812,7 @@ $('btFoto').onclick = async () => {
   finally { bt.disabled = false; bt.textContent = 'Pôr na loja'; }
 };
 $('btAvisar').onclick = async () => {
-  if (!confirm('Enviar agora um email a ' + lojaD.esperaTotal + ' pessoas da lista de espera a dizer que a pré-venda abriu?')) return;
+  if (!confirm('Enviar agora um email a ' + lojaD.esperaTotal + ' pessoas da lista de espera a dizer que saiu uma fornada nova?')) return;
   $('btAvisar').disabled = true;
   try { const n = await servidor('avisarEspera'); msgLoja(n + ' emails enviados.'); await carregarLoja(); }
   catch(e) { msgLoja('Não enviou. Tenta outra vez.'); } finally { $('btAvisar').disabled = false; }
