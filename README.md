@@ -40,6 +40,7 @@ A missão: que todas as famílias rezem o terço, pelas mãos das crianças.
 - Com a pré-venda fechada, o site mostra os terços que há, por cor, para quem quiser pôr-se na lista de espera.
 - O terço das cores do arco-íris chama-se «Arco da Aliança» (o arco-íris é o sinal da aliança de Deus com Noé, Génesis 9,13) em tudo o que o cliente lê: site, página de pagamento e emails. Na folha, no stock e no painel a cor continua escrita «Arco-íris», para não partir os dados que já existem (Rita e Bernardo, 13-12-2026).
 - O Arco da Aliança é um só terço à venda, com um único stock: as duas fotografias são exemplos de como as contas variam, e o cliente não escolhe entre elas. No site aparecem lado a lado no mesmo cartão. A regra é geral: os terços postos em lote juntam-se por cor, e fotografias diferentes da mesma cor são exemplos (Rita, 13-12-2026).
+- Ao cliente diz-se «fornada» e não «pré-venda», porque os terços já estão feitos quando se põem à venda: «Fornada à venda», «Fornada esgotada», «A próxima fornada sai em breve», e o email «saiu uma fornada nova». No painel e no código continua a dizer-se pré-venda (Rita, 13-12-2026).
 
 ## Por fazer
 - Apontar seterosas.pt para o GitHub Pages na dominios.pt (a gestão de DNS não guardava a 24-10-2026).

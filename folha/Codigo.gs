@@ -906,8 +906,8 @@ function pedirPdf_(corpo) {
       'Olá,',
       anexo ? 'Aqui tens o PDF <b>Como rezar o terço</b>, em anexo: os mistérios, como se reza passo a passo e as orações, em português e em latim.'
         : `Aqui tens o PDF <a href="${PAGELA_URL}" style="color:#9a7843">Como rezar o terço</a>: os mistérios, como se reza passo a passo e as orações, em português e em latim.`,
-      'Somos sete irmãs e fazemos terços coloridos à mão. São poucos de cada vez, e vendemo-los por pré-venda.',
-      'Queres saber antes de toda a gente quando abrir a próxima? Carrega no botão e ficas na lista de espera, com este email.',
+      'Somos sete irmãs e fazemos terços coloridos à mão. São poucos de cada vez, e vendemo-los por fornadas.',
+      'Queres saber antes de toda a gente quando sair a próxima? Carrega no botão e ficas na lista de espera, com este email.',
       `<a href="${link}" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Quero ficar na lista de espera</a>`,
       '<span style="font-size:13px;color:#85786b">Recebeste este email porque pediste o PDF em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>'
     ])
@@ -1029,10 +1029,10 @@ function avisarEspera(chave) {
   let enviados = 0;
   linhas.forEach((r, i) => {
     if (!r[1] || r[4]) return;
-    MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: a pré-venda abriu',
+    MailApp.sendEmail({ to: String(r[3]), name: 'Sete Rosas', subject: 'Sete Rosas: saiu uma fornada nova',
       htmlBody: emailHtml_([primeiroNome_(r[2]) ? `Olá ${escapar_(primeiroNome_(r[2]))},` : 'Olá,',
-        BASES.includes(String(r[1])) ? `Abrimos agora a pré-venda, e há terços ${escapar_(nomeCor_(r[1]))} à espera. São poucos, e quem comprar primeiro leva-os.`
-          : 'Abrimos agora a pré-venda. Os terços são poucos, e quem comprar primeiro leva-os.',
+        BASES.includes(String(r[1])) ? `Saiu agora uma fornada nova, e há terços ${escapar_(nomeCor_(r[1]))} à espera. São poucos, e quem comprar primeiro leva-os.`
+          : 'Saiu agora uma fornada nova. Os terços são poucos, e quem comprar primeiro leva-os.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
     f.getRange(i + 2, ESPERA.avisado).setValue(new Date());
     enviados++;
