@@ -503,8 +503,8 @@ function confirmarEncomenda_(p, numero, texto, total, especiais) {
       `Vamos enviar-te uma mensagem para o ${escapar_(p.tel)} com os dados para pagares por MB WAY. ` +
         'O teu lugar na pré-venda fica guardado; assim que o pagamento chegar, fica confirmado.',
       prazo,
-      anexo ? 'Juntamos a pagela <b>Como rezar o terço</b>, para rezarem juntos desde o primeiro dia.'
-        : `Deixamos-te a pagela <a href="${PAGELA_URL}" style="color:#9a7843">Como rezar o terço</a>, para rezarem juntos desde o primeiro dia.`,
+      anexo ? 'Com o terço segue a pagela com os mistérios e como se reza. Em anexo vão as orações do terço em PDF, em português e em latim.'
+        : `Com o terço segue a pagela com os mistérios e como se reza. As orações do terço, em português e em latim, estão <a href="${PAGELA_URL}" style="color:#9a7843">neste PDF</a>.`,
       'Se tiveres alguma dúvida, basta responderes a este email.'
     ])
   });
@@ -800,7 +800,7 @@ function encomendaPaga_(s, minhas, f) {
   });
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} paga (${eur_(total)})`,
     `${p.nome} · ${p.tel} · ${p.email}\n\n${texto}\n\nTotal: ${eur_(total)}, pago por MB WAY.\nMorada: ${p.morada}\n\n` +
-    `Tem de sair em 24 horas úteis.\n\nFolha: ${ss.getUrl()}`);
+    `Folha: ${ss.getUrl()}`);
   try { confirmarPaga_(p, numero, texto, total); } catch (err) { console.error(err); }
   return numero;
 }
@@ -816,9 +816,9 @@ function confirmarPaga_(p, numero, texto, total) {
       `Recebemos o teu pagamento. Obrigada!`,
       escapar_(texto).replace(/\n/g, '<br>'),
       `<b>Total: ${eur_(total)}</b>, com portes incluídos.`,
-      'O teu terço já está feito. Enviamos por CTT em 24 horas úteis, e chega a tua casa em até 5 dias úteis. Avisamos-te quando seguir.',
-      anexo ? 'Juntamos a pagela <b>Como rezar o terço</b>, para rezarem juntos desde o primeiro dia.'
-        : `Deixamos-te a pagela <a href="${PAGELA_URL}" style="color:#9a7843">Como rezar o terço</a>, para rezarem juntos desde o primeiro dia.`,
+      'O teu terço já está feito. Enviamos por CTT, e chega a tua casa em até 5 dias úteis. Avisamos-te quando seguir.',
+      anexo ? 'Com o terço segue a pagela com os mistérios e como se reza. Em anexo vão as orações do terço em PDF, em português e em latim.'
+        : `Com o terço segue a pagela com os mistérios e como se reza. As orações do terço, em português e em latim, estão <a href="${PAGELA_URL}" style="color:#9a7843">neste PDF</a>.`,
       'Se tiveres alguma dúvida, basta responderes a este email.'
     ])
   });

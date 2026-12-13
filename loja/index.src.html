@@ -286,7 +286,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     </div>
     <ol class="passos">
       <li><span class="n">1</span><div><b>Fazemos poucos</b><p>Somos sete irmãs e fazemos cada terço à mão, nos nossos tempos livres. Não há fábrica, por isso há sempre poucos.</p></div></li>
-      <li><span class="n">2</span><div><b>Abrimos em pré-venda</b><p>Avisamos no Instagram e por email a quem está na lista de espera. Os terços já estão feitos: enviamos em 24 horas úteis e chegam em até 5 dias úteis.</p></div></li>
+      <li><span class="n">2</span><div><b>Abrimos em pré-venda</b><p>Avisamos no Instagram e por email a quem está na lista de espera. Os terços já estão feitos: enviamos por CTT e chegam em até 5 dias úteis.</p></div></li>
       <li><span class="n">3</span><div><b>Quando esgota, fecha</b><p>Se a cor que queres esgotou, põe-te na lista de espera. Fazemos os terços pedidos para a pré-venda seguinte.</p></div></li>
     </ol>
   </section>
@@ -315,8 +315,9 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <h2 id="t-recebes">O que recebes</h2>
     </div>
     <ul class="recebes">
-      <li>Um terço da cor que escolheste, feito à mão, com cinco dezenas e a cruz (as cruzes e as contas podem variar ligeiramente)</li>
-      <li>A pagela de como rezar o terço, com os mistérios e as orações</li>
+      <li>Um terço da cor que escolheste, feito à mão (as cruzes e as contas podem variar ligeiramente)</li>
+      <li>Em casa, com o terço: a pagela com os mistérios e como se reza</li>
+      <li>Por email: as orações do terço em PDF, em português e em latim</li>
       <li>Envio por CTT incluído no preço, em até 5 dias úteis</li>
     </ul>
   </section>
@@ -332,7 +333,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
   <section aria-labelledby="t-perguntas">
     <div class="head"><h2 id="t-perguntas">Perguntas</h2></div>
     <div class="perguntas">
-      <details><summary>Quando chega?</summary><p>Os terços da pré-venda já estão feitos. Enviamos por CTT em 24 horas úteis e chegam em até 5 dias úteis. Os portes estão incluídos.</p></details>
+      <details><summary>Quando chega?</summary><p>Os terços da pré-venda já estão feitos. Enviamos por CTT e chegam em até 5 dias úteis. Os portes estão incluídos.</p></details>
       <details><summary>Como pago?</summary><p>No momento da compra, por MB WAY, numa página de pagamento segura. Enquanto pagas, guardamos o teu terço durante 30 minutos. Se não pagares nesse tempo, volta a ficar disponível para outra família.</p></details>
       <details><summary>A cor que quero esgotou. E agora?</summary><p>Toca na cor e põe-te na lista de espera, aqui em cima. Fazemos os terços pedidos para a próxima pré-venda e avisamos-te por email quando abrir. Quem comprar primeiro leva-o, por isso fica atenta.</p></details>
       <details><summary>Posso devolver ou trocar?</summary><p>Podes. Tens 14 dias, a contar do dia em que recebes o terço, para desistir da compra, sem teres de dizer porquê. Basta responderes ao email da encomenda a avisar. Depois tens mais 14 dias para nos enviares o terço, tal como o recebeste; o envio de volta fica por tua conta. Devolvemos-te tudo o que pagaste, portes incluídos, pelo mesmo meio de pagamento, até 14 dias depois do teu aviso (podemos esperar que o terço chegue ou que nos mostres o comprovativo do envio). Se preferires trocar por outra cor, diz-nos e vemos o que há. É o que diz a lei das compras à distância (Decreto-Lei n.º 24/2014). Os pedidos personalizados, feitos à medida, não têm devolução.</p></details>
@@ -459,7 +460,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
   <div class="card">
     <p class="ornament">✠</p>
     <h2 id="t-obg">Obrigada!</h2>
-    <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e a pagela de como rezar o terço.</p>
+    <p id="obgTxt">Recebemos o teu pagamento. Vais receber um email com a confirmação e as orações do terço em PDF.</p>
     <button type="button" class="btn" id="obgBt">Fechar</button>
   </div>
 </div>
@@ -495,7 +496,7 @@ function desenhar(){
     CORES.forEach(c=>{const n=daCor(c.id);chip(ch,c,filtro===c.id,[c.id,n?String(n):"esgotado"],()=>{filtro=c.id;corEspera=c.id;atualizar()})});
   }
   const box=$("pecas");box.innerHTML="";
-  const lista=(loja.aberta&&loja.pecas||[]).filter(p=>!filtro||p.cor===filtro);
+  const lista=(loja.pecas||[]).filter(p=>!loja.aberta||!filtro||p.cor===filtro);
   // Os terços iguais (a mesma cor e a mesma fotografia) aparecem num só cartão, com quantos restam e a quantidade a levar
   const grupos=[];lista.forEach(p=>{let g=grupos.find(x=>x.foto===p.foto&&x.cor===p.cor);if(!g){g={ps:[],foto:p.foto,cor:p.cor};grupos.push(g)}g.ps.push(p)});
   grupos.forEach(g=>{
@@ -504,7 +505,8 @@ function desenhar(){
     const b=document.createElement("button");b.type="button";b.className="peca"+(on?" on":"");b.setAttribute("aria-pressed",on);
     b.innerHTML='<img alt="" loading="lazy"><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
     b.querySelector("img").src=p.foto;b.querySelector("img").alt="Terço "+p.cor+(varios?"":", n.º "+p.id);
-    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent=(varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
+    b.querySelector("b").textContent=p.cor;b.querySelector(".leg span").textContent=(!loja.aberta?(g.ps.length===1?"Há 1":"Há "+g.ps.length):varios?"Restam "+g.ps.length:"n.º "+p.id)+" · 20 €";
+    if(!loja.aberta){b.onclick=()=>{corEspera=p.cor;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-6);$("erro").hidden=true;atualizar()};
     const w=document.createElement("div");w.style.position="relative";w.append(b);
@@ -545,7 +547,7 @@ function atualizar(){
   $("lojaKicker").textContent=loja.aberta?"Pré-venda aberta":"Pré-venda fechada";
   if(!loja.aberta){
     $("t-comprar").textContent="A próxima pré-venda abre em breve";
-    $("resta").textContent=loja.proxima?"Abre "+loja.proxima+".":"Escolhe a cor que queres e avisamos-te primeiro.";
+    $("resta").textContent=(loja.proxima?"Abre "+loja.proxima+". ":"")+(t?"Estes são os terços que vão estar à venda. Toca na cor que queres e avisamos-te primeiro.":"Escolhe a cor que queres e avisamos-te primeiro.");
     $("barra").parentElement.hidden=true;
   }else if(t!==null){
     $("t-comprar").textContent="Escolhe o teu terço";
@@ -629,7 +631,7 @@ const qs=new URLSearchParams(location.search);
 if(qs.get("pago")){
   $("obrigada").hidden=false;
   fetch(API+"?confirmar="+encodeURIComponent(qs.get("pago"))).then(r=>r.json()).then(j=>{
-    if(j.ok&&j.numero)$("obgTxt").textContent="Recebemos o teu pagamento. A encomenda n.º "+j.numero+" sai em 24 horas úteis, e enviámos-te um email com a confirmação e a pagela de como rezar o terço.";
+    if(j.ok&&j.numero)$("obgTxt").textContent="Recebemos o teu pagamento. A encomenda n.º "+j.numero+" chega em até 5 dias úteis, e enviámos-te um email com a confirmação e as orações do terço em PDF.";
     else if(j.ok)$("obgTxt").textContent="Assim que aprovares o pagamento na app MB WAY, recebes um email com a confirmação. O teu terço fica guardado entretanto.";
   }).catch(()=>{});
   history.replaceState(null,"",location.pathname);
