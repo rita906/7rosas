@@ -755,7 +755,10 @@ function checkout_(corpo) {
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
       cancel_url: volta + '?cancelado=1#comprar',
-      metadata: Object.assign({ pecas: escolhidas.map(p => p.id).join(',') },
+      // A marca sete_rosas (13-12-2026): a conta Stripe é a da Azimute, e as funções do TOP Club e do TOP Biz que ouvem
+      // essa conta ignoram os pagamentos com esta marca. Sem ela, a compra de um terço abria um acesso pago ao TOP Club.
+      payment_intent_data: { metadata: { sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') } },
+      metadata: Object.assign({ sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') },
         cli ? { nome: cli.nome, tel: cli.tel, morada: cli.morada, cp: cli.cp, localidade: cli.localidade, consentimento: new Date().toISOString() } : {})
     }));
     const f = folhaPecas_();
