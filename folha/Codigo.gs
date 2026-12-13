@@ -521,7 +521,7 @@ function avisarEnvio_(r) {
     subject: `Sete Rosas: a tua encomenda n.º ${numero} já seguiu`,
     htmlBody: emailHtml_([
       `Olá ${escapar_(primeiroNome_(r[C.nome - 1]))},`,
-      `A tua encomenda n.º ${numero} já seguiu, com a pagela de como rezar o terço.`,
+      `A tua encomenda n.º ${numero} já seguiu por CTT, com a pagela dos mistérios e de como se reza.`,
       registo ? `O registo dos CTT é <b>${escapar_(registo)}</b>.` : '',
       'Quando o terço chegar e o rezarem a primeira vez, conta-nos como foi. Ajuda outras famílias a decidir.',
       `<a href="${link}" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Deixar a minha opinião</a>`
@@ -724,6 +724,15 @@ function checkout_(corpo) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('LOJA_ABERTA') !== 'sim') return json_({ ok: false, erro: 'fechada', loja: lojaEstado_() });
   if (!ids.length) return json_({ ok: false, erro: 'dados' });
+  // Os dados de envio pedem-se no site antes do pagamento (13-12-2026), para o código postal ser obrigatório e ter o formato 0000-000.
+  // Sem eles (uma página antiga ainda aberta), é a Stripe que pede a morada, como antes.
+  let cli = null;
+  if (corpo.cliente) {
+    const c = corpo.cliente, t = (x, n) => String(x || '').trim().slice(0, n);
+    cli = { nome: t(c.nome, 80), email: t(c.email, 120).toLowerCase(), tel: t(c.tel, 20), morada: t(c.morada, 160), cp: t(c.cp, 8), localidade: t(c.localidade, 60) };
+    if (!cli.nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cli.email) || cli.tel.replace(/\D/g, '').length < 9 || cli.morada.length < 5 ||
+      !/^\d{4}-\d{3}$/.test(cli.cp) || !cli.localidade || c.consentimento !== true) return json_({ ok: false, erro: 'dados' });
+  }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const agora = Date.now();
@@ -731,19 +740,21 @@ function checkout_(corpo) {
     const escolhidas = ids.map(id => pecas.find(p => p.id === id));
     if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
     const expira = Math.floor(agora / 1000) + RESERVA_MIN * 60 + 30;
-    const s = stripe_('post', 'checkout/sessions', {
+    const s = stripe_('post', 'checkout/sessions', Object.assign(cli ? { customer_email: cli.email } : {
+      shipping_address_collection: { allowed_countries: ['PT'] },
+      phone_number_collection: { enabled: true }
+    }, {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
       line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
         product_data: { name: `Terço ${p.cor}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
-      shipping_address_collection: { allowed_countries: ['PT'] },
-      phone_number_collection: { enabled: true },
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
       cancel_url: volta + '?cancelado=1#comprar',
-      metadata: { pecas: escolhidas.map(p => p.id).join(',') }
-    });
+      metadata: Object.assign({ pecas: escolhidas.map(p => p.id).join(',') },
+        cli ? { nome: cli.nome, tel: cli.tel, morada: cli.morada, cp: cli.cp, localidade: cli.localidade, consentimento: new Date().toISOString() } : {})
+    }));
     const f = folhaPecas_();
     escolhidas.forEach(p => {
       f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Reservado', new Date(expira * 1000), s.id]]);
@@ -782,7 +793,9 @@ function encomendaPaga_(s, minhas, f) {
   const env = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {};
   const a = env.address || cd.address || {};
   const morada = [env.name && env.name !== cd.name ? env.name : '', a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state].filter(Boolean).join(', ');
-  const p = { nome: cd.name || env.name || '', email: cd.email || '', tel: cd.phone || '', entrega: 'CTT', morada };
+  const m = s.metadata || {};
+  const p = m.cp ? { nome: m.nome, email: cd.email || s.customer_email || '', tel: m.tel, entrega: 'CTT', morada: `${m.morada}, ${m.cp} ${m.localidade}` }
+    : { nome: cd.name || env.name || '', email: cd.email || '', tel: cd.phone || '', entrega: 'CTT', morada };
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const total = (s.amount_total || 0) / 100;

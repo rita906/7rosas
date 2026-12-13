@@ -117,6 +117,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* a caixa do consentimento (RGPD): está em todos os formulários que pedem dados */
 .consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;text-align:left;font-size:14px;line-height:1.4;color:var(--ink);cursor:pointer}
 .consent input{width:20px;height:20px;padding:0;margin:1px 0 0;accent-color:var(--gold)}
+.espera.dados{background:var(--paper);border:1px solid var(--line)}
 .espera.pdf{background:var(--blush);width:100%;box-sizing:border-box}
 /* lista de espera */
 .espera{display:grid;gap:14px;text-align:left;background:var(--sky);border-radius:18px;padding:18px 16px}
@@ -250,6 +251,20 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <div class="pecas" id="pecas"></div>
     <p class="vazio" id="vazio" hidden></p>
 
+    <form class="espera dados" id="dados" hidden novalidate>
+      <h3>Para onde enviamos?</h3>
+      <div class="row">
+        <div class="field"><label for="cNome">Nome</label><input id="cNome" autocomplete="name"></div>
+        <div class="field"><label for="cTel">Telemóvel</label><input id="cTel" type="tel" inputmode="tel" autocomplete="tel"></div>
+      </div>
+      <div class="field"><label for="cEmail">Email</label><input id="cEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label for="cMorada">Morada <span class="hint">(rua, número e andar)</span></label><input id="cMorada" autocomplete="street-address"></div>
+      <div class="row">
+        <div class="field"><label for="cCp">Código postal</label><input id="cCp" inputmode="numeric" maxlength="8" placeholder="0000-000" autocomplete="postal-code"></div>
+        <div class="field"><label for="cLocal">Localidade</label><input id="cLocal" autocomplete="address-level2"></div>
+      </div>
+      <label class="consent"><input type="checkbox" id="cAut"><span>Autorizo as Sete Rosas a tratar estes dados para me enviarem a encomenda, de acordo com o RGPD (Regulamento Geral sobre a Proteção de Dados). Posso pedir para sair a qualquer momento, respondendo a um email.</span></label>
+    </form>
     <p class="erro" id="erro" role="alert" hidden></p>
     <button type="button" class="btn cheio" id="comprarBt" disabled>Toca no terço que queres</button>
     <p class="pagas" id="pagas">Pagas já, por MB WAY. Guardamos o teu terço durante 30 minutos enquanto pagas.</p>
@@ -559,7 +574,8 @@ function atualizar(){
   $("comprarBt").hidden=!loja.aberta||t===0||(filtro&&!daCor(filtro));
   $("pagas").hidden=$("comprarBt").hidden;
   $("comprarBt").disabled=!pode;
-  $("comprarBt").textContent=pode?"Comprar "+(n>1?n+" terços":"este terço")+" · "+eur(n*PRECO):"Toca no terço que queres";
+  if(!pode)$("dados").hidden=true;
+  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Pagar com MB WAY")+" · "+eur(n*PRECO):"Toca no terço que queres";
   // lista de espera: com a pré-venda fechada, quando esgota tudo, ou quando a cor escolhida esgotou
   const espera=!loja.aberta||t===0||(filtro&&!daCor(filtro));
   $("espera").hidden=!espera;
@@ -570,18 +586,31 @@ function atualizar(){
 }
 $("fundoBt").onclick=()=>{if(loja.aberta&&sel.length)comprar();else $("comprar").scrollIntoView({behavior:"smooth"})};
 $("comprarBt").onclick=comprar;
+// o código postal escreve-se só com números: o tracinho entra sozinho depois dos quatro primeiros
+$("cCp").addEventListener("input",e=>{const d=e.target.value.replace(/\D/g,"").slice(0,7);e.target.value=d.length>4?d.slice(0,4)+"-"+d.slice(4):d});
+$("dados").addEventListener("submit",e=>{e.preventDefault();comprar()});
 
 // Comprar: o servidor guarda os terços 30 minutos e devolve a página de pagamento da Stripe
 async function comprar(){
   if(!loja.aberta||!sel.length)return;
-  const bt=$("comprarBt"),err=$("erro");err.hidden=true;bt.disabled=true;bt.textContent="A guardar o teu terço…";
+  const bt=$("comprarBt"),err=$("erro");err.hidden=true;
+  // primeiro toque: pede os dados de envio; segundo: confere-os e segue para o pagamento
+  if($("dados").hidden){$("dados").hidden=false;atualizar();$("dados").scrollIntoView({behavior:"smooth",block:"center"});$("cNome").focus({preventScroll:true});return}
+  const v=id=>$(id).value.trim();
+  const cliente={nome:v("cNome"),tel:v("cTel"),email:v("cEmail"),morada:v("cMorada"),cp:v("cCp"),localidade:v("cLocal"),consentimento:$("cAut").checked};
+  const falta=[];if(!cliente.nome)falta.push("o nome");if(cliente.tel.replace(/\D/g,"").length<9)falta.push("o telemóvel");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.email))falta.push("um email válido");if(cliente.morada.length<5)falta.push("a morada");
+  if(!/^\d{4}-\d{3}$/.test(cliente.cp))falta.push("o código postal completo (0000-000)");if(!cliente.localidade)falta.push("a localidade");
+  if(!cliente.consentimento)falta.push("autorizares o tratamento dos dados");
+  if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;$("dados").scrollIntoView({behavior:"smooth",block:"center"});return}
+  bt.disabled=true;bt.textContent="A guardar o teu terço…";
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({tipo:"checkout",pecas:sel,volta:location.origin+location.pathname})});
+      body:JSON.stringify({tipo:"checkout",pecas:sel,cliente,volta:location.origin+location.pathname})});
     const j=await r.json();
     if(j.ok&&j.url){location.href=j.url;return}
     if(j.loja)loja=j.loja;
-    err.textContent=j.erro==="esgotou"?"Entretanto alguém foi mais rápido. Escolhe outro terço.":j.erro==="fechada"?"A pré-venda fechou entretanto.":"Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";
+    err.textContent=j.erro==="esgotou"?"Entretanto alguém foi mais rápido. Escolhe outro terço.":j.erro==="fechada"?"A pré-venda fechou entretanto.":j.erro==="dados"?"Confirma os dados de envio, sobretudo o código postal (0000-000).":"Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";
     err.hidden=false;
   }catch(x){err.textContent="Não conseguimos abrir o pagamento. Tenta outra vez daqui a um minuto.";err.hidden=false}
   atualizar();
