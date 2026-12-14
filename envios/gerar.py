@@ -4,7 +4,9 @@
 #   depois, duas encomendas por folha, cada uma com a etiqueta (destinatário e remetente) e a cartinha com o nome.
 # Corta-se cada folha em quatro (A6): a etiqueta cola-se no envelope, a cartinha vai lá dentro com o terço e a pagela.
 #
-# Uso: python3 -I envios/gerar.py <encomendas.json> <saida.html>
+# Uso: python3 -I envios/gerar.py <encomendas.json> <saida.html> [--cartas]
+# Com --cartas sai só a lista de verificação e as cartinhas, quatro por A4, cada uma com o terço da encomenda
+# (Rita, 14-12-2026: as etiquetas dos CTT põe-nas o balcão, e a carta diz o que vai no envelope).
 # O JSON é uma lista com numero, nome, tel, morada, tercos, pago, enviado, nota (as colunas da folha Encomendas).
 # A página gerada tem dados pessoais: grava-se fora do repositório (que vai para o GitHub Pages), nunca aqui dentro.
 import sys, json, html, re
@@ -56,11 +58,19 @@ def par(o):
   </div>
   <div class="conf">N.º {num(o)} · {e(" + ".join(linhas_tercos(o)))}</div>
 </div>
-<div class="a6 carta" data-nome="{e(primeiro(o["nome"]))}"><div class="cartaTxt"></div><img class="logo" src="https://seterosas.pt/img/logo.jpg" alt=""></div>'''
+'''+carta(o)
 
+def carta(o):
+    t = ' + '.join(re.sub(r'^1\s*×\s*', '', l) for l in linhas_tercos(o))
+    return f'''<div class="a6 carta" data-nome="{e(primeiro(o["nome"]))}"><div class="cartaTxt"></div>
+<div class="terco"><span>{'Os teus terços' if len(linhas_tercos(o)) > 1 or not t.startswith('Terço') else 'O teu terço'}:</span> {e(t)}<small>N.º {num(o)} · {e(nome_bonito(o["nome"]))}</small></div>
+<img class="logo" src="https://seterosas.pt/img/logo.jpg" alt=""></div>'''
+
+SO_CARTAS = '--cartas' in sys.argv
 folhas = ''
-for i in range(0, len(lista), 2):
-    folhas += '<div class="folha">' + ''.join(par(o) for o in lista[i:i+2]) + '</div>'
+passo = 4 if SO_CARTAS else 2
+for i in range(0, len(lista), passo):
+    folhas += '<div class="folha">' + ''.join((carta if SO_CARTAS else par)(o) for o in lista[i:i+passo]) + '</div>'
 
 pagina = f'''<!doctype html>
 <html lang="pt-PT"><head><meta charset="utf-8"><title>Sete Rosas: envios</title>
@@ -89,7 +99,10 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 .cartaTxt .ola{{font-size:15pt;color:#9a7843;font-style:italic}}
 .cartaTxt .ig{{font-weight:600;color:#b56f7f}}
 .cartaTxt .ass{{font-style:italic;margin-top:3mm}}
-.logo{{width:16mm;margin:auto auto 0;display:block;border-radius:50%}}
+.terco{{margin-top:auto;padding-top:2mm;border-top:.2mm solid #e5d6bd;font-family:Inter,system-ui,sans-serif;font-size:9pt;font-weight:600;color:#4b4038}}
+.terco span{{color:#9a7843;font-weight:400}}
+.terco small{{display:block;font-weight:400;color:#85786b;font-size:7.5pt;margin-top:.6mm}}
+.logo{{width:14mm;margin:2mm auto 0;display:block;border-radius:50%}}
 .check{{width:210mm;min-height:297mm;margin:0 auto 12px;background:#fff;padding:14mm 12mm;page-break-after:always;break-after:page}}
 .check h2{{margin:0 0 2mm;font-size:18pt;color:#9a7843}}
 .check .resumo{{margin:0 0 6mm;font-size:11pt}}
@@ -102,7 +115,7 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 </style></head><body>
 <div class="barra">
   <h1>Envios das Sete Rosas: {len(lista)} encomendas, {sum(cores.values())} terços</h1>
-  <label>Remetente (fica guardado neste computador)
+  <label{' hidden' if SO_CARTAS else ''}>Remetente (fica guardado neste computador)
     <textarea id="rem" rows="4" placeholder="Sete Rosas&#10;Rua ...&#10;0000-000 LOCALIDADE"></textarea></label>
   <label>Instagram das Sete Rosas<input id="ig" placeholder="@seterosas"></label>
   <label>Texto da cartinha ({{nome}} troca-se pelo primeiro nome; uma linha em branco separa parágrafos)
@@ -113,7 +126,7 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 <div class="check">
   <h2>Lista de verificação · {len(lista)} envelopes</h2>
   <p class="resumo">Tirar do stock: {resumo}</p>
-  <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th><th>Terço</th><th>Pagela</th><th>Carta</th><th>Fechado</th><th>Etiqueta</th></tr></thead>
+  <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th><th>Terço</th><th>Pagela</th><th>Carta</th><th>Fechado</th><th>{'Etiqueta CTT' if SO_CARTAS else 'Etiqueta'}</th></tr></thead>
   <tbody>{lin_check}</tbody></table>
 </div>
 {folhas}

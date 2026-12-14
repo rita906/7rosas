@@ -3,6 +3,8 @@
 # Carregar ficheiro. As colunas A a AE seguem as «Instruções de preenchimento» dos CTT; tudo como texto.
 #
 # Uso: python envios/ctt.py <encomendas.json> <saida.xlsx>   (precisa de openpyxl)
+# O JSON é o mesmo do gerar.py, com o email. O telemóvel do destinatário só vai quando não há email:
+# com ele, os CTT cobram o aviso por SMS (cerca de 1 €; Rita, 14-12-2026).
 # O JSON é o mesmo do gerar.py, com o email. O xlsx tem dados pessoais: grava-se fora do repositório.
 import sys, json, re
 from openpyxl import Workbook
@@ -56,7 +58,8 @@ for o in lista:
     ws.append([r['nome'], r['nif'], r['morada1'], r['morada2'], r['cp'], r['localidade'], r['email'],
                '+351', r['telemovel'], '', '', '', '',
                nome(o['nome']), '', f"Sete Rosas {int(float(o['numero']))}",
-               l1, l2, cp, loc, o.get('email', ''), '+351', telemovel(o['tel']), '', '', '', '', '', '', '', ''])
+               l1, l2, cp, loc, o.get('email', ''), *(('', '') if '@' in str(o.get('email', '')) else ('+351', telemovel(o['tel']))),
+               '', '', '', '', '', '', '', ''])
 for row in ws.iter_rows():
     for c in row:
         c.number_format = '@'
