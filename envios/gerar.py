@@ -42,10 +42,12 @@ for o in lista:
         k = re.match(r'(\d+)\s*×\s*Terço\s+(.+)', l)
         if k: cores[k.group(2)] += int(k.group(1))
 
+# o que se pica à mão em cada envelope (Rita, 14-12-2026)
+COLS = ['Terço', 'Pagela', 'Carta', 'Saquinho', 'Envelope', 'Etiqueta', 'Enviado']
 lin_check = ''.join(
     f'<tr><td class="n">{num(o)}</td><td>{e(nome_bonito(o["nome"]))}<br><small>{e(morada(o["morada"])[-1])}</small></td>'
-    f'<td>{"<br>".join(e(l) for l in linhas_tercos(o))}</td>'
-    '<td class="box">☐</td><td class="box">☐</td><td class="box">☐</td><td class="box">☐</td><td class="box">☐</td></tr>'
+    f'<td class="dentro">{"<br>".join(e(re.sub(r"^1\s*×\s*", "", l).replace("Terço ", "")) for l in linhas_tercos(o))}</td>'
+    + '<td class="box">☐</td>' * len(COLS) + '</tr>'
     for o in lista)
 resumo = ' · '.join(f'<b>{n}</b> {e(c)}' for c, n in sorted(cores.items()))
 
@@ -70,6 +72,7 @@ def carta(o):
 
 SO_CARTAS = '--cartas' in sys.argv
 SO_ETIQ = '--etiquetas' in sys.argv
+SO_LISTA = '--lista' in sys.argv  # só a lista de verificação, para picar à mão
 REM = 'Sete Rosas · Azimute Total, Lda.\nAv. D. José Alves Correia da Silva, 282, 5.º A\n2495-402 FÁTIMA'
 
 def etiqueta(o):
@@ -123,8 +126,9 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 .check table{{width:100%;border-collapse:collapse;font-size:9.5pt}}
 .check th,.check td{{border-bottom:.2mm solid #ece2d3;padding:1.6mm 1.5mm;text-align:left;vertical-align:top}}
 .check th{{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#85786b}}
-.check td.n{{font-weight:700;font-size:11pt}} .check td.box{{text-align:center;font-size:14pt}}
+.check td.n{{font-weight:700;font-size:11pt}} .check td.box{{text-align:center;font-size:16pt;line-height:1}}
 .check small{{color:#85786b}}
+.check tr{{break-inside:avoid}} .check td.dentro{{font-weight:600;font-size:10.5pt}}
 .etq .a6{{padding:0;border:0;display:flex;align-items:center;justify-content:center}}
 .et{{flex:none;width:138mm;height:95mm;transform:rotate(90deg);border:.3mm dashed #bbb;position:relative;padding:6mm 7mm;font-family:Inter,system-ui,sans-serif}}
 .etRem{{font-size:8.5pt;line-height:1.35;white-space:pre-line;max-width:70mm}}
@@ -147,10 +151,10 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 <div class="check"{' style="display:none"' if SO_ETIQ else ''}>
   <h2>Lista de verificação · {len(lista)} envelopes</h2>
   <p class="resumo">Tirar do stock: {resumo}</p>
-  <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th><th>Terço</th><th>Pagela</th><th>Carta</th><th>Fechado</th><th>{'Etiqueta CTT' if SO_CARTAS else 'Etiqueta'}</th></tr></thead>
+  <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th>{''.join(f'<th>{c}</th>' for c in COLS)}</tr></thead>
   <tbody>{lin_check}</tbody></table>
 </div>
-{folhas}
+{'' if SO_LISTA else folhas}
 <script>
 const TXT = "{{nome}}\\n\\nObrigada por teres encomendado o teu terço às Sete Rosas. Foi feito à mão, conta a conta, por uma de nós.\\n\\nEsperamos que o rezes muitas vezes, sozinha ou em família, e que te leve sempre mais perto de Jesus, pelas mãos de Maria.\\n\\nTemos um pedido: quando rezares com ele, tira uma fotografia e partilha-a no Instagram, a marcar {{instagram}}. Assim mais famílias descobrem o terço, e é essa a nossa missão.\\n\\nCom carinho,\\na Rita e as Sete Rosas";
 const $ = id => document.getElementById(id);
