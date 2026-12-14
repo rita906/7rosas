@@ -54,6 +54,7 @@ section{display:grid;gap:18px}
 .left-n{font-size:15px;color:var(--muted)}
 .left-n b{color:var(--ink)}
 
+.procura{display:block;width:100%;max-width:420px;margin:0 auto 12px;border-radius:999px;padding:10px 16px}
 .tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .tab{font:inherit;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;cursor:pointer;color:var(--ink)}
 .tab[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--paper);font-weight:700}
@@ -320,6 +321,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
 
   <section data-v="encomendas">
     <div class="head"><p class="kicker">As encomendas</p><h2>Quem está à espera</h2></div>
+    <input type="search" id="procura" class="procura" placeholder="Procurar pelo nome, email ou n.º" autocomplete="off" aria-label="Procurar encomendas">
     <div class="tabs" id="tabs">
       <button class="tab" data-f="pagar" aria-pressed="true">Por pagar</button>
       <button class="tab" data-f="enviar" aria-pressed="false">Por enviar</button>
@@ -517,10 +519,17 @@ function desenhar(){
   $('nPagar').textContent = dados.encomendas.filter(o => !o.pago).length;
   $('nEnviar').textContent = dados.encomendas.filter(o => o.pago && !o.enviado).length;
   $('nEnviadas').textContent = dados.encomendas.filter(o => o.enviado).length;
-  const lista = dados.encomendas.filter(o =>
-    filtro === 'pagar' ? !o.pago : filtro === 'enviar' ? o.pago && !o.enviado : o.enviado).reverse();
+  // Procurar (14-12-2026): com texto na caixa, procura em todas as encomendas, sem olhar à aba
+  const sem = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const procura = sem($('procura').value.trim());
+  $('tabs').hidden = !!procura;
+  const lista = (procura
+    ? dados.encomendas.filter(o => [o.nome, o.nomeFiscal, o.email, o.tel, 'n.º ' + o.numero, o.numero].some(v => sem(v).includes(procura)))
+    : dados.encomendas.filter(o =>
+      filtro === 'pagar' ? !o.pago : filtro === 'enviar' ? o.pago && !o.enviado : o.enviado)).reverse();
   const box = $('orders'); box.innerHTML = '';
-  if (!lista.length) box.innerHTML = '<p class="empty">' + (filtro === 'pagar' ? 'Ninguém por pagar.' : filtro === 'enviar' ? 'Nada por enviar.' : 'Ainda nada enviado.') + '</p>';
+  if (procura) box.insertAdjacentHTML('beforeend', '<p class="note">' + (lista.length ? lista.length + (lista.length === 1 ? ' encomenda encontrada' : ' encomendas encontradas') + ', de todas as abas.' : 'Nenhuma encomenda com esse nome.') + '</p>');
+  else if (!lista.length) box.innerHTML = '<p class="empty">' + (filtro === 'pagar' ? 'Ninguém por pagar.' : filtro === 'enviar' ? 'Nada por enviar.' : 'Ainda nada enviado.') + '</p>';
   lista.forEach(o => {
     const c = document.createElement('div'); c.className = 'order';
     const estado = !o.pago ? '<span class="pill pay">Por pagar</span>' : !o.enviado ? '<span class="pill ship">Pago, falta enviar</span>' : '<span class="pill done">Enviado</span>';
@@ -702,6 +711,7 @@ async function marcar(o, campo, valor, b, registo){
   catch(e){ b.disabled = false; b.textContent = 'Não guardou. Tenta outra vez'; }
 }
 
+$('procura').addEventListener('input', () => { if (dados) desenhar(); });
 $('tabs').addEventListener('click', e => {
   const t = e.target.closest('.tab'); if (!t) return;
   filtro = t.dataset.f;
