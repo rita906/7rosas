@@ -7,6 +7,8 @@
 # Uso: python3 -I envios/gerar.py <encomendas.json> <saida.html> [--cartas]
 # Com --cartas sai só a lista de verificação e as cartinhas, quatro por A4, cada uma com o terço da encomenda
 # (Rita, 14-12-2026: as etiquetas dos CTT põe-nas o balcão, e a carta diz o que vai no envelope).
+# Com --etiquetas sai só a etiqueta de cada envelope, quatro por A4: cada uma um pouco mais pequena que A6
+# (138 x 95 mm, deitada), com o remetente em cima à esquerda e o destinatário em baixo à direita, como pedem os CTT.
 # O JSON é uma lista com numero, nome, tel, morada, tercos, pago, enviado, nota (as colunas da folha Encomendas).
 # A página gerada tem dados pessoais: grava-se fora do repositório (que vai para o GitHub Pages), nunca aqui dentro.
 import sys, json, html, re
@@ -67,10 +69,22 @@ def carta(o):
 <img class="logo" src="https://seterosas.pt/img/logo.jpg" alt=""></div>'''
 
 SO_CARTAS = '--cartas' in sys.argv
+SO_ETIQ = '--etiquetas' in sys.argv
+REM = 'Sete Rosas · Azimute Total, Lda.\nAv. D. José Alves Correia da Silva, 282, 5.º A\n2495-402 FÁTIMA'
+
+def etiqueta(o):
+    m = morada(o['morada'])
+    return f'''<div class="a6"><div class="et">
+  <div class="etRem"><span class="lbl">Remetente</span><div class="remTxt"></div></div>
+  <div class="etDest"><span class="lbl">Destinatário</span>
+    <p class="nome">{e(nome_bonito(o["nome"]))}</p>{''.join(f'<p>{e(l)}</p>' for l in m)}</div>
+  <div class="etN">N.º {num(o)}</div>
+</div></div>'''
 folhas = ''
-passo = 4 if SO_CARTAS else 2
+passo = 4 if SO_CARTAS or SO_ETIQ else 2
+fazer = etiqueta if SO_ETIQ else carta if SO_CARTAS else par
 for i in range(0, len(lista), passo):
-    folhas += '<div class="folha">' + ''.join((carta if SO_CARTAS else par)(o) for o in lista[i:i+passo]) + '</div>'
+    folhas += '<div class="folha' + (' etq' if SO_ETIQ else '') + '">' + ''.join(fazer(o) for o in lista[i:i+passo]) + '</div>'
 
 pagina = f'''<!doctype html>
 <html lang="pt-PT"><head><meta charset="utf-8"><title>Sete Rosas: envios</title>
@@ -111,19 +125,26 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 .check th{{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#85786b}}
 .check td.n{{font-weight:700;font-size:11pt}} .check td.box{{text-align:center;font-size:14pt}}
 .check small{{color:#85786b}}
+.etq .a6{{padding:0;border:0;display:flex;align-items:center;justify-content:center}}
+.et{{flex:none;width:138mm;height:95mm;transform:rotate(90deg);border:.3mm dashed #bbb;position:relative;padding:6mm 7mm;font-family:Inter,system-ui,sans-serif}}
+.etRem{{font-size:8.5pt;line-height:1.35;white-space:pre-line;max-width:70mm}}
+.etDest{{position:absolute;right:8mm;bottom:9mm;width:82mm}}
+.etDest p{{margin:0;font-size:12.5pt;line-height:1.35;font-weight:600}}
+.etDest .nome{{font-size:14pt;font-weight:700;margin:1mm 0 1mm}}
+.etN{{position:absolute;left:7mm;bottom:5mm;font-size:7pt;color:#aaa}}
 @media print{{body{{background:#fff}} .barra{{display:none}} .folha,.check{{margin:0}}}}
 </style></head><body>
 <div class="barra">
   <h1>Envios das Sete Rosas: {len(lista)} encomendas, {sum(cores.values())} terços</h1>
-  <label{' hidden' if SO_CARTAS else ''}>Remetente (fica guardado neste computador)
+  <label{' style="display:none"' if SO_CARTAS else ''}>Remetente (fica guardado neste computador)
     <textarea id="rem" rows="4" placeholder="Sete Rosas&#10;Rua ...&#10;0000-000 LOCALIDADE"></textarea></label>
-  <label>Instagram das Sete Rosas<input id="ig" placeholder="@seterosas"></label>
-  <label>Texto da cartinha ({{nome}} troca-se pelo primeiro nome; uma linha em branco separa parágrafos)
+  <label{' style="display:none"' if SO_ETIQ else ''}>Instagram das Sete Rosas<input id="ig" placeholder="@seterosas"></label>
+  <label{' style="display:none"' if SO_ETIQ else ''}>Texto da cartinha ({{nome}} troca-se pelo primeiro nome; uma linha em branco separa parágrafos)
     <textarea id="txt" rows="9"></textarea></label>
   <button type="button" onclick="print()">Imprimir</button>
   <p class="nota">Imprime em A4, a 100% (sem «ajustar à página»). A 1.ª folha é a lista de verificação; nas outras, cada linha é uma encomenda: corta pelas linhas tracejadas, a etiqueta cola-se no envelope e a cartinha vai lá dentro.</p>
 </div>
-<div class="check">
+<div class="check"{' style="display:none"' if SO_ETIQ else ''}>
   <h2>Lista de verificação · {len(lista)} envelopes</h2>
   <p class="resumo">Tirar do stock: {resumo}</p>
   <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th><th>Terço</th><th>Pagela</th><th>Carta</th><th>Fechado</th><th>{'Etiqueta CTT' if SO_CARTAS else 'Etiqueta'}</th></tr></thead>
@@ -134,7 +155,7 @@ body{{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#
 const TXT = "{{nome}}\\n\\nObrigada por teres encomendado o teu terço às Sete Rosas. Foi feito à mão, conta a conta, por uma de nós.\\n\\nEsperamos que o rezes muitas vezes, sozinha ou em família, e que te leve sempre mais perto de Jesus, pelas mãos de Maria.\\n\\nTemos um pedido: quando rezares com ele, tira uma fotografia e partilha-a no Instagram, a marcar {{instagram}}. Assim mais famílias descobrem o terço, e é essa a nossa missão.\\n\\nCom carinho,\\na Rita e as Sete Rosas";
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
-$('rem').value = localStorage.getItem('sr_rem') || '';
+$('rem').value = localStorage.getItem('sr_rem') || {json.dumps(REM)};
 $('ig').value = localStorage.getItem('sr_ig') || '@seterosas';
 $('txt').value = localStorage.getItem('sr_txt') || TXT;
 function aplicar(){{
