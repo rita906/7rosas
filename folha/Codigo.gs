@@ -28,7 +28,8 @@ const LOJA_URL = 'https://seterosas.pt';
 
 // Colunas do separador Encomendas (1 = A)
 const C = { numero: 1, data: 2, nome: 3, tel: 4, entrega: 5, morada: 6, nif: 7, nomeFiscal: 8, tercos: 9, pecas: 10,
-  total: 11, nota: 12, pago: 13, enviado: 14, registo: 15, fatura: 16, email: 17, token: 18 };
+  total: 11, nota: 12, pago: 13, enviado: 14, registo: 15, fatura: 16, email: 17, token: 18, lote: 19 };
+// A coluna S, «Lote de envio», guarda a data e a hora em que a encomenda entrou num envio (Rita, 15-12-2026)
 
 // As funções sem chave só podem correr no editor, pela dona da folha. Qualquer página servida por este
 // script (a da opinião é pública) consegue chamar funções pelo google.script.run, e assim ficam fechadas.
@@ -242,11 +243,11 @@ function painelDados(chave) {
 
   const enc = ss.getSheetByName('Encomendas');
   const n = primeiraVazia_(enc, C.numero) - 2;
-  const encomendas = n > 0 ? enc.getRange(2, 1, n, C.token).getValues().map((r, i) => ({
+  const encomendas = n > 0 ? enc.getRange(2, 1, n, C.lote).getValues().map((r, i) => ({
     linha: i + 2, numero: r[0], nome: r[2], tel: String(r[3]), entrega: r[4], morada: r[5], nif: String(r[6]),
     nomeFiscal: r[7], tercos: r[8], pecas: Number(r[9]) || 0, total: Number(r[10]) || 0, nota: r[11],
     pago: r[12] === true, enviado: r[13] === true, registo: String(r[14] || ''), fatura: String(r[15] || ''),
-    email: String(r[16] || '')
+    email: String(r[16] || ''), lote: loteTexto_(r[C.lote - 1])
   })).filter(o => !String(o.nota).startsWith('Cancelada')) : [];
 
   const comp = ss.getSheetByName('Compras');
@@ -1056,6 +1057,7 @@ function confirmarPaga_(p, numero, texto, total) {
 function vigiarReservas() {
   const agora = Date.now();
   try { procurarComprovativos_(); } catch (err) { console.error(err); }
+  try { registosCtt_(); } catch (err) { console.error(err); }
   const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
   const sessoes = [...new Set(reservadas.filter(p => !p.sessao.startsWith('TRF-')).map(p => p.sessao))];
   const caducadas = [...new Set(reservadas.filter(p => p.sessao.startsWith('TRF-') && p.ate && p.ate < agora).map(p => Number(p.sessao.slice(4))))];
@@ -1165,7 +1167,7 @@ const PAINEL_EMAILS = ['rita@azimutetotal.pt'];
 const PAINEL_CLIENT_ID = '';   // o ID de cliente OAuth «Sete Rosas: painel» (Google Cloud); vazio, ninguém entra
 const PAINEL_FUNCOES = { painelDados, lojaPainel, registarFeitos, marcarEncomenda, lojaAbrir, tirarPeca, pagarA, novaCompra,
   mostrarOpiniao, marcarPedido, juntarPeca, guardarStripe, editarCompra, definirProntos, cancelarEncomenda, avisarEspera,
-  apagarFeito, apagarCompra };
+  apagarFeito, apagarCompra, prepararEnvio, desfazerLote, procurarRegistos, entregueNoBalcao };
 
 // Devolve o email da conta, se o token é da Google, para o nosso painel, ainda válido, e de uma conta autorizada
 function contaPainel_(token) {
@@ -1327,4 +1329,122 @@ function avisarEspera(chave) {
     enviados++;
   });
   return enviados;
+}
+
+// ─── Envios em lote (Rita, 15-12-2026) ───
+// No painel escolhem-se as encomendas pagas e carrega-se em «Preparar envio»: ficam num lote (coluna S), e o painel faz o ficheiro
+// dos CTT, as etiquetas, as cartinhas e a lista para picar. O ficheiro carrega-se em ctt.pt, à mão (é a conta CTT da Rita e
+// paga-se ao balcão). Os CTT mandam um email com o código RU de cada envelope: a vigia lê-o e põe cada código na encomenda.
+// Depois do balcão, «Entregue no balcão» marca o lote como enviado e manda a cada cliente o email com o código.
+
+function loteTexto_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Lisbon', 'yyyy-MM-dd HH:mm');
+  return String(v || '');
+}
+
+function folhaEncomendas_() {
+  const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
+  if (!enc.getRange(1, C.lote).getValue()) enc.getRange(1, C.lote).setValue('Lote de envio').setFontWeight('bold');
+  return enc;
+}
+
+function encomendasDoLote_(enc, lote) {
+  const n = primeiraVazia_(enc, C.numero) - 2;
+  if (n < 1) return [];
+  return enc.getRange(2, 1, n, C.lote).getValues().map((r, i) => ({ r, linha: i + 2 }))
+    .filter(x => loteTexto_(x.r[C.lote - 1]) === lote && x.r[C.enviado - 1] !== true && !String(x.r[C.nota - 1]).startsWith('Cancelada'));
+}
+
+function prepararEnvio(chave, linhas) {
+  confirmar_(chave);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const enc = folhaEncomendas_();
+    const lote = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm');
+    let n = 0;
+    (linhas || []).forEach(linha => {
+      linha = Number(linha);
+      if (!(linha >= 2)) return;
+      const r = enc.getRange(linha, 1, 1, C.lote).getValues()[0];
+      // só as pagas, por enviar, não canceladas e ainda sem lote
+      if (r[C.pago - 1] !== true || r[C.enviado - 1] === true || String(r[C.nota - 1]).startsWith('Cancelada') || r[C.lote - 1]) return;
+      enc.getRange(linha, C.lote).setNumberFormat('@').setValue(lote);
+      n++;
+    });
+    return { lote, n };
+  } finally { lock.releaseLock(); }
+}
+
+// Tira as encomendas do lote (as que ainda não seguiram) e apaga os códigos que a vigia lá tinha posto
+function desfazerLote(chave, lote) {
+  confirmar_(chave);
+  const enc = folhaEncomendas_();
+  const lista = encomendasDoLote_(enc, String(lote));
+  lista.forEach(x => { enc.getRange(x.linha, C.lote).setValue(''); enc.getRange(x.linha, C.registo).setValue(''); });
+  return lista.length;
+}
+
+function procurarRegistos(chave) {
+  confirmar_(chave);
+  return registosCtt_();
+}
+
+const sem_ = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Lê os emails dos CTT («Complete o seu envio de Correio Registado Nacional…») chegados depois de cada lote, e põe o código RU
+// na encomenda com o mesmo nome e a mesma localidade. Só quando há uma encomenda e uma só: na dúvida, fica para a Rita.
+function registosCtt_() {
+  const enc = folhaEncomendas_();
+  const n = primeiraVazia_(enc, C.numero) - 2;
+  if (n < 1) return 0;
+  const linhas = enc.getRange(2, 1, n, C.lote).getValues().map((r, i) => ({ r, linha: i + 2 }));
+  const usados = new Set(linhas.map(x => String(x.r[C.registo - 1]).trim()).filter(Boolean));
+  const faltam = linhas.filter(x => x.r[C.lote - 1] && x.r[C.enviado - 1] !== true && !String(x.r[C.registo - 1]).trim() &&
+    !String(x.r[C.nota - 1]).startsWith('Cancelada'));
+  if (!faltam.length) return 0;
+  const desde = Math.min(...faltam.map(x => loteData_(x.r[C.lote - 1])));
+  const dia = Utilities.formatDate(new Date(desde - 86400000), 'Europe/Lisbon', 'yyyy/MM/dd');
+  const envios = [];
+  GmailApp.search(`from:ctt.pt subject:"Correio Registado" after:${dia}`, 0, 20).forEach(fio => fio.getMessages().forEach(m => {
+    if (m.getDate().getTime() < desde) return;
+    const re = /C[óo]digo do envio:\s*(R[A-Z]\d{9}PT)\s*[\r\n]+\s*-\s*Destinat[áa]rio:\s*([^\r\n]+)[\r\n]+\s*-\s*Localidade:\s*([^\r\n]+)/g;
+    let k;
+    while ((k = re.exec(m.getPlainBody()))) envios.push({ codigo: k[1], nome: sem_(k[2]), loc: sem_(k[3]), quando: m.getDate().getTime() });
+  }));
+  let postos = 0;
+  envios.forEach(e => {
+    if (usados.has(e.codigo)) return;
+    const cand = faltam.filter(x => !x.feito && loteData_(x.r[C.lote - 1]) <= e.quando &&
+      sem_(String(x.r[C.nome - 1]).trim().replace(/\s+/g, ' ').slice(0, 50)) === e.nome && localidade_(x.r[C.morada - 1]) === e.loc);
+    if (cand.length !== 1) return;
+    enc.getRange(cand[0].linha, C.registo).setValue(e.codigo);
+    cand[0].feito = true; usados.add(e.codigo); postos++;
+  });
+  return postos;
+}
+
+function loteData_(v) {
+  if (v instanceof Date) return v.getTime();
+  const k = String(v).match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if (!k) return 0;
+  return Utilities.parseDate(k[0], 'Europe/Lisbon', 'yyyy-MM-dd HH:mm').getTime();
+}
+
+// A localidade da morada, como vai no ficheiro dos CTT: o que vem depois do código postal
+function localidade_(m) {
+  const k = String(m || '').replace(/\s+/g, ' ').trim().replace(/,$/, '').match(/,?\s*(\d{4}-\d{3})\s+([^0-9]+)$/);
+  return k ? sem_(k[2].trim().slice(0, 50)) : '';
+}
+
+// Depois do balcão: o lote todo passa a enviado, e cada cliente recebe o email com o código do registo
+function entregueNoBalcao(chave, lote) {
+  confirmar_(chave);
+  const enc = folhaEncomendas_();
+  const lista = encomendasDoLote_(enc, String(lote));
+  lista.forEach(x => {
+    enc.getRange(x.linha, C.enviado).setValue(true);
+    try { avisarEnvio_(enc.getRange(x.linha, 1, 1, C.token).getValues()[0]); } catch (err) { console.error(err); }
+  });
+  return lista.length;
 }

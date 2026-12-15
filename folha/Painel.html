@@ -135,6 +135,16 @@ table.st tfoot th:first-child{text-align:left}
 .pill.pay{background:var(--blush);color:var(--rose)}
 .pill.ship{background:var(--honey);color:var(--gold)}
 .pill.done{background:var(--sage);color:#5b7a4e}
+.pill.lote{background:var(--sky);color:#4d6a8a}
+/* Envios em lote (Rita, 15-12-2026) */
+.envio{background:var(--paper);border:2px solid var(--gold-soft);border-radius:18px;padding:16px;display:grid;gap:12px}
+.envio h3{margin:0;font-size:19px;font-family:var(--display)}
+.envio ol{margin:0;padding-left:22px;display:grid;gap:10px}
+.envio ol li .actions{margin-top:6px}
+.envio .ok{color:#5b7a4e;font-weight:700}
+.envio .aviso{background:var(--blush);color:var(--rose);border-radius:12px;padding:10px 12px;font-size:15px}
+.incluir{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.incluir input{width:20px;height:20px;accent-color:var(--gold)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 18px;cursor:pointer;background:var(--gold);color:#fffdf9}
 .btn.soft{background:var(--blush);color:var(--rose)}
@@ -311,6 +321,7 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
       <button class="tab" data-f="enviar" aria-pressed="false">Por enviar</button>
       <button class="tab" data-f="enviadas" aria-pressed="false">Enviadas</button>
     </div>
+    <div id="envios" style="display:grid;gap:12px" hidden></div>
     <div id="orders" style="display:grid;gap:12px"><p class="loading">A ver as encomendas…</p></div>
   </section>
 
@@ -368,6 +379,241 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
   <footer>Rezai o terço todos os dias.</footer>
 </div>
 
+<script>
+// ENVIOS-INICIO
+// Envios em lote (Rita, 15-12-2026): o que antes faziam envios/ctt.py e envios/gerar.py, agora no painel.
+// Cada encomenda: { numero, nome, tel, email, morada, tercos }. Nada sai do browser: os documentos abrem-se e imprimem-se daqui.
+// (o fim do estilo e a abertura do corpo da página vão disfarçados, para o construir.py não os confundir com os do painel)
+const ENVIO = (() => {
+  const REMETENTE = {
+    nome: 'Sete Rosas - Azimute Total, Lda.', nif: '517415151',
+    morada1: 'Av. D. José Alves Correia da Silva, 282, 5.º A', morada2: '',
+    cp: '2495-402', localidade: 'Fátima', email: 'rita@azimutetotal.pt', telemovel: '917935664'
+  };
+  const REM = 'Sete Rosas · Azimute Total, Lda.\nAv. D. José Alves Correia da Silva, 282, 5.º A\n2495-402 FÁTIMA';
+  const PEQ = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const nomeBonito = n => String(n || '').split(/\s+/).filter(Boolean)
+    .map((p, i) => PEQ.has(p.toLowerCase()) && i ? p : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+  const primeiro = n => nomeBonito(n).split(' ')[0] || '';
+  const num = o => String(Math.floor(Number(o.numero)));
+  const linhasTercos = o => String(o.tercos || '').split('\n').map(l => l.trim()).filter(Boolean);
+  // "Rua X, 4920-112 Reboreda" -> { rua, cp, loc }; sem código postal, devolve só a rua
+  function partirMorada(m) {
+    m = String(m || '').replace(/\s+/g, ' ').trim().replace(/,+$/, '');
+    const k = m.match(/,?\s*(\d{4}-\d{3})\s+([^0-9]+)$/);
+    if (!k) return { rua: m, cp: '', loc: '' };
+    let rua = m.slice(0, k.index).trim().replace(/,+$/, '').replace(/,,/g, ',');
+    // há quem escreva o código postal também na rua (encomenda 20, 13-12-2026): tira-se o repetido
+    rua = rua.replace(new RegExp(',?\\s*' + k[1] + '\\s+[^,]*$'), '').trim().replace(/,+$/, '');
+    return { rua, cp: k[1], loc: k[2].trim() };
+  }
+  const moradaLinhas = m => { const x = partirMorada(m); return x.cp ? [x.rua, x.cp + ' ' + x.loc.toUpperCase()] : [x.rua]; };
+
+  // O que se confere antes de carregar nos CTT: sem código postal válido, os CTT recusam o ficheiro
+  function problemas(lista) {
+    const p = [];
+    lista.forEach(o => {
+      if (!partirMorada(o.morada).cp) p.push('N.º ' + num(o) + ' (' + o.nome + '): a morada não tem código postal no formato 0000-000.');
+    });
+    return p;
+  }
+
+  // ─── O ficheiro do Correio Registado Nacional (colunas A a AE das instruções dos CTT; tudo como texto) ───
+  const CAB = ['Nome Remetente', 'NIF Remetente', 'Morada do Remetente linha 1', 'Morada do Remetente linha 2',
+    'Código Postal Remetente', 'Localidade do Remetente', 'Endereço Email do Remetente',
+    'Indicativo do Telemóvel do Remetente', 'Número de Telemóvel do Remetente',
+    'Indicativo do Telefone do Remetente', 'Número de Telefone do Remetente',
+    'Indicativo do FAX do Remetente', 'Número de FAX do Remetente',
+    'Nome do Destinatário', 'NIF Destinatário', 'Referência',
+    'Morada do Destinatário linha 1', 'Morada do Destinatário linha 2',
+    'Código Postal Destinatário', 'Localidade do Destinatário', 'Endereço Email Destinatário',
+    'Indicativo do Telemóvel do Destinatário', 'Número de Telemóvel do Destinatário',
+    'Indicativo do Telefone do Destinatário', 'Número de Telefone do Destinatário',
+    'Indicativo do FAX do Destinatário', 'Número de FAX do Destinatário',
+    'Valor do Seguro/Valor Declarado €', 'Cobrança €', 'Tipo de Reembolso', 'Nº IBAN'];
+  function moradaCtt(m) {
+    const x = partirMorada(m);
+    let l1 = x.rua, l2 = '';
+    if (x.rua.length > 50) { // parte numa vírgula para caber nas duas linhas de 50
+      let corte = x.rua.lastIndexOf(',', 49);
+      if (corte <= 0) corte = x.rua.lastIndexOf(' ', 49);
+      l1 = x.rua.slice(0, corte).trim(); l2 = x.rua.slice(corte + 1).trim().replace(/^,/, '').trim();
+    }
+    return [l1.slice(0, 50), l2.slice(0, 50), x.cp, x.loc.slice(0, 50)];
+  }
+  const telemovel = t => { const d = String(t || '').replace(/\D/g, ''); return d.startsWith('351') && d.length === 12 ? d.slice(3) : d; };
+  function linhasCtt(lista) {
+    const r = REMETENTE;
+    return [CAB].concat(lista.map(o => {
+      const [l1, l2, cp, loc] = moradaCtt(o.morada);
+      // vai o email e não o telemóvel: com o telemóvel, os CTT cobram o aviso por SMS (cerca de 1 €; Rita, 14-12-2026)
+      const temEmail = String(o.email || '').includes('@');
+      return [r.nome, r.nif, r.morada1, r.morada2, r.cp, r.localidade, r.email, '+351', r.telemovel, '', '', '', '',
+        nomeBonito(o.nome).slice(0, 50), '', 'Sete Rosas ' + num(o), l1, l2, cp, loc, o.email || '',
+        temEmail ? '' : '+351', temEmail ? '' : telemovel(o.tel), '', '', '', '', '', '', '', ''];
+    }));
+  }
+
+  // Um xlsx é um zip de XML. Faz-se aqui, sem bibliotecas, com os ficheiros guardados sem compressão.
+  const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(ficheiros) {
+    const enc = new TextEncoder(), partes = [], central = [];
+    let pos = 0;
+    const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    ficheiros.forEach(([nome, texto]) => {
+      const n = enc.encode(nome), d = enc.encode(texto), c = crc32(d);
+      const comum = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+      const local = new Uint8Array([...u32(0x04034b50), ...comum]);
+      partes.push(local, n, d);
+      central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...comum, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos)]), n);
+      pos += local.length + n.length + d.length;
+    });
+    const tam = central.reduce((s, b) => s + b.length, 0);
+    const fim = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(ficheiros.length), ...u16(ficheiros.length), ...u32(tam), ...u32(pos), ...u16(0)]);
+    const todas = partes.concat(central, [fim]), out = new Uint8Array(todas.reduce((s, b) => s + b.length, 0));
+    let i = 0; todas.forEach(b => { out.set(b, i); i += b.length; });
+    return out;
+  }
+  function xlsx(linhas) {
+    const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+    const x = s => esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+    const dados = linhas.map((l, r) => `<row r="${r + 1}">` + l.map((v, c) =>
+      `<c r="${col(c)}${r + 1}" s="1" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('') + '</row>').join('');
+    // partido em dois, porque o Apps Script leria a abertura da declaração como código do modelo da página
+    const X = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>\n';
+    return zip([
+      ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', X + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + dados + '</sheetData></worksheet>']
+    ]);
+  }
+  const ficheiroCtt = lista => xlsx(linhasCtt(lista));
+
+  // ─── A página para imprimir: tipo 'etiquetas', 'cartas' ou 'lista' ───
+  const COLS = ['Terço', 'Pagela', 'Carta', 'Saquinho', 'Envelope', 'Etiqueta', 'Enviado'];
+  const TXT = '{nome}\n\nObrigada por teres encomendado o teu terço às Sete Rosas. Foi feito à mão, conta a conta, por uma de nós.\n\nEsperamos que o rezes muitas vezes, sozinha ou em família, e que te leve sempre mais perto de Jesus, pelas mãos de Maria.\n\nTemos um pedido: quando rezares com ele, tira uma fotografia e partilha-a no Instagram, a marcar {instagram}. Assim mais famílias descobrem o terço, e é essa a nossa missão.\n\nCom carinho,\na Rita e as Sete Rosas';
+  function pagina(lista, tipo) {
+    const cores = {};
+    lista.forEach(o => linhasTercos(o).forEach(l => { const k = l.match(/^(\d+)\s*×\s*Terço\s+(.+)$/); if (k) cores[k[2]] = (cores[k[2]] || 0) + Number(k[1]); }));
+    const nTercos = Object.values(cores).reduce((s, n) => s + n, 0);
+    const resumo = Object.keys(cores).sort().map(c => `<b>${cores[c]}</b> ${esc(c)}`).join(' · ');
+    const linCheck = lista.map(o => `<tr><td class="n">${num(o)}</td><td>${esc(nomeBonito(o.nome))}<br><small>${esc(moradaLinhas(o.morada).slice(-1)[0])}</small></td>` +
+      `<td class="dentro">${linhasTercos(o).map(l => esc(l.replace(/^1\s*×\s*/, '').replace('Terço ', ''))).join('<br>')}</td>` +
+      '<td class="box">☐</td>'.repeat(COLS.length) + '</tr>').join('');
+    const etiqueta = o => `<div class="a6"><div class="et">
+  <div class="etRem"><span class="lbl">Remetente</span><div class="remTxt"></div></div>
+  <div class="etDest"><span class="lbl">Destinatário</span>
+    <p class="nome">${esc(nomeBonito(o.nome))}</p>${moradaLinhas(o.morada).map(l => `<p>${esc(l)}</p>`).join('')}</div>
+  <div class="etN">N.º ${num(o)}${o.registo ? ' · ' + esc(o.registo) : ''}</div>
+</div></div>`;
+    const carta = o => {
+      const ls = linhasTercos(o), t = ls.map(l => l.replace(/^1\s*×\s*/, '')).join(' + ');
+      return `<div class="a6 carta" data-nome="${esc(primeiro(o.nome))}"><div class="cartaTxt"></div>
+<div class="terco"><span>${ls.length > 1 || !t.startsWith('Terço') ? 'Os teus terços' : 'O teu terço'}:</span> ${esc(t)}<small>N.º ${num(o)} · ${esc(nomeBonito(o.nome))}</small></div>
+<img class="logo" src="https://seterosas.pt/img/logo.jpg" alt=""></div>`;
+    };
+    let folhas = '';
+    if (tipo !== 'lista') for (let i = 0; i < lista.length; i += 4)
+      folhas += '<div class="folha' + (tipo === 'etiquetas' ? ' etq' : '') + '">' + lista.slice(i, i + 4).map(tipo === 'etiquetas' ? etiqueta : carta).join('') + '</div>';
+    const titulo = { etiquetas: 'Etiquetas', cartas: 'Cartinhas', lista: 'Lista para picar' }[tipo];
+    const nota = { etiquetas: 'Quatro etiquetas por A4: corta pelas linhas tracejadas e cola uma em cada envelope A6.',
+      cartas: 'Quatro cartinhas por A4: corta pelas linhas tracejadas; cada uma vai dentro do envelope com o terço e a pagela.',
+      lista: 'Pica cada caixa à medida que pões as coisas no envelope.' }[tipo];
+    return `<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><title>Sete Rosas: ${titulo.toLowerCase()}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&display=swap">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#4b4038;background:#eee}
+.barra{max-width:210mm;margin:16px auto;background:#fffdf9;border-radius:16px;padding:18px 20px;display:grid;gap:12px;font-size:15px}
+.barra h1{margin:0;font-size:22px;color:#9a7843}
+.barra label{font-weight:600;display:grid;gap:4px}
+.barra textarea,.barra input{font:inherit;padding:8px 10px;border:1px solid #d9c39b;border-radius:10px;width:100%}
+.barra button{font:inherit;font-weight:700;background:#9a7843;color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;justify-self:start}
+.barra .nota{color:#85786b;font-size:13px}
+.folha{width:210mm;height:297mm;margin:0 auto 12px;background:#fff;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;page-break-after:always;break-after:page;overflow:hidden}
+.a6{border:.2mm dashed #ccc;padding:9mm 8mm;position:relative;overflow:hidden}
+.lbl{font-size:7.5pt;letter-spacing:.14em;text-transform:uppercase;color:#9a7843;font-weight:700}
+.carta{font-family:"EB Garamond",Georgia,serif;font-size:12.5pt;line-height:1.42;background:#fdf9f3;display:flex;flex-direction:column}
+.cartaTxt p{margin:0 0 2.6mm}
+.cartaTxt .ola{font-size:15pt;color:#9a7843;font-style:italic}
+.cartaTxt .ig{font-weight:600;color:#b56f7f}
+.cartaTxt .ass{font-style:italic;margin-top:3mm}
+.terco{margin-top:auto;padding-top:2mm;border-top:.2mm solid #e5d6bd;font-family:Inter,system-ui,sans-serif;font-size:9pt;font-weight:600;color:#4b4038}
+.terco span{color:#9a7843;font-weight:400}
+.terco small{display:block;font-weight:400;color:#85786b;font-size:7.5pt;margin-top:.6mm}
+.logo{width:14mm;margin:2mm auto 0;display:block;border-radius:50%}
+.check{width:210mm;min-height:297mm;margin:0 auto 12px;background:#fff;padding:14mm 12mm;page-break-after:always;break-after:page}
+.check h2{margin:0 0 2mm;font-size:18pt;color:#9a7843}
+.check .resumo{margin:0 0 6mm;font-size:11pt}
+.check table{width:100%;border-collapse:collapse;font-size:9.5pt}
+.check th,.check td{border-bottom:.2mm solid #ece2d3;padding:1.6mm 1.5mm;text-align:left;vertical-align:top}
+.check th{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#85786b}
+.check td.n{font-weight:700;font-size:11pt} .check td.box{text-align:center;font-size:16pt;line-height:1}
+.check small{color:#85786b}
+.check tr{break-inside:avoid} .check td.dentro{font-weight:600;font-size:10.5pt}
+.etq .a6{padding:0;border:0;display:flex;align-items:center;justify-content:center}
+.et{flex:none;width:138mm;height:95mm;transform:rotate(90deg);border:.3mm dashed #bbb;position:relative;padding:6mm 7mm;font-family:Inter,system-ui,sans-serif}
+.etRem{font-size:8.5pt;line-height:1.35;white-space:pre-line;max-width:70mm}
+.etDest{position:absolute;right:8mm;bottom:9mm;width:82mm}
+.etDest p{margin:0;font-size:12.5pt;line-height:1.35;font-weight:600}
+.etDest .nome{font-size:14pt;font-weight:700;margin:1mm 0 1mm}
+.etN{position:absolute;left:7mm;bottom:5mm;font-size:7pt;color:#aaa}
+@media print{body{background:#fff} .barra{display:none} .folha,.check{margin:0}}
+<\/style></head><body${""}>
+<div class="barra">
+  <h1>${titulo}: ${lista.length} ${lista.length === 1 ? 'encomenda' : 'encomendas'}, ${nTercos} ${nTercos === 1 ? 'terço' : 'terços'}</h1>
+  <label${tipo === 'etiquetas' ? '' : ' style="display:none"'}>Remetente (fica guardado neste computador)
+    <textarea id="rem" rows="4"></textarea></label>
+  <label${tipo === 'cartas' ? '' : ' style="display:none"'}>Instagram das Sete Rosas<input id="ig"></label>
+  <label${tipo === 'cartas' ? '' : ' style="display:none"'}>Texto da cartinha ({nome} troca-se pelo primeiro nome; uma linha em branco separa parágrafos)
+    <textarea id="txt" rows="9"></textarea></label>
+  <button type="button" onclick="print()">Imprimir</button>
+  <p class="nota">Imprime em A4, a 100% (sem «ajustar à página»). ${nota}</p>
+</div>
+<div class="check"${tipo === 'lista' ? '' : ' style="display:none"'}>
+  <h2>Lista de verificação · ${lista.length} envelopes</h2>
+  <p class="resumo">Tirar do stock: ${resumo}</p>
+  <table><thead><tr><th>N.º</th><th>Para quem</th><th>O que vai dentro</th>${COLS.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+  <tbody>${linCheck}</tbody></table>
+</div>
+${folhas}
+<script>
+const TXT = ${JSON.stringify(TXT)};
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+$('rem').value = localStorage.getItem('sr_rem') || ${JSON.stringify(REM)};
+$('ig').value = localStorage.getItem('sr_ig') || '@seterosas';
+$('txt').value = localStorage.getItem('sr_txt') || TXT;
+function aplicar(){
+  localStorage.setItem('sr_rem', $('rem').value); localStorage.setItem('sr_ig', $('ig').value); localStorage.setItem('sr_txt', $('txt').value);
+  document.querySelectorAll('.remTxt').forEach(d => d.textContent = $('rem').value || 'Escreve o remetente lá em cima');
+  document.querySelectorAll('.carta').forEach(c => {
+    const ps = $('txt').value.split(/\\n\\s*\\n/).map((p, i) => {
+      let h = esc(p.trim()).replace(/\\n/g, '<br>')
+        .replace('{nome}', esc(c.dataset.nome))
+        .replace('{instagram}', '<span class="ig">' + esc($('ig').value) + '</span>');
+      return i === 0 ? '<p class="ola">Olá ' + h + ',</p>' : '<p>' + h + '</p>';
+    });
+    if (ps.length > 1) ps[ps.length - 1] = ps[ps.length - 1].replace('<p>', '<p class="ass">');
+    c.querySelector('.cartaTxt').innerHTML = ps.join('');
+  });
+}
+['rem', 'ig', 'txt'].forEach(id => $(id).addEventListener('input', aplicar));
+aplicar();
+<\/script>
+</body></html>`;
+  }
+  return { pagina, ficheiroCtt, linhasCtt, problemas, partirMorada };
+})();
+// ENVIOS-FIM
+</script>
 <script>
 const CHAVE = '<?= chave ?>';
 const CORES = {
@@ -487,12 +733,14 @@ function desenhar(){
     ? dados.encomendas.filter(o => [o.nome, o.nomeFiscal, o.email, o.tel, 'n.º ' + o.numero, o.numero].some(v => sem(v).includes(procura)))
     : dados.encomendas.filter(o =>
       filtro === 'pagar' ? !o.pago : filtro === 'enviar' ? o.pago && !o.enviado : o.enviado)).reverse();
+  desenharEnvios(procura);
   const box = $('orders'); box.innerHTML = '';
   if (procura) box.insertAdjacentHTML('beforeend', '<p class="note">' + (lista.length ? lista.length + (lista.length === 1 ? ' encomenda encontrada' : ' encomendas encontradas') + ', de todas as abas.' : 'Nenhuma encomenda com esse nome.') + '</p>');
   else if (!lista.length) box.innerHTML = '<p class="empty">' + (filtro === 'pagar' ? 'Ninguém por pagar.' : filtro === 'enviar' ? 'Nada por enviar.' : 'Ainda nada enviado.') + '</p>';
   lista.forEach(o => {
     const c = document.createElement('div'); c.className = 'order';
-    const estado = !o.pago ? '<span class="pill pay">Por pagar</span>' : !o.enviado ? '<span class="pill ship">Pago, falta enviar</span>' : '<span class="pill done">Enviado</span>';
+    const estado = !o.pago ? '<span class="pill pay">Por pagar</span>' : o.enviado ? '<span class="pill done">Enviado</span>'
+      : o.lote ? '<span class="pill lote">No envio de ' + quandoLote(o.lote) + '</span>' : '<span class="pill ship">Pago, falta enviar</span>';
     c.innerHTML = `<div class="top"><span class="who"></span>${estado}</div><p class="what"></p><div class="actions"></div>`;
     c.querySelector('.who').textContent = 'N.º ' + o.numero + ' · ' + o.nome + ' · ' + eur(o.total);
     c.querySelector('.what').textContent = 'Encomendou:\n' + o.tercos;
@@ -518,7 +766,14 @@ function desenhar(){
     const a = c.querySelector('.actions');
     if (!o.pago){
       const b = botao('O dinheiro chegou', () => marcar(o, 'pago', true, b)); a.appendChild(b);
-    } else if (!o.enviado){
+    } else if (!o.enviado && !o.lote && filtro === 'enviar' && !procura){
+      const l = document.createElement('label'); l.className = 'incluir';
+      const cx = document.createElement('input'); cx.type = 'checkbox'; cx.checked = !foraDoEnvio.has(o.linha);
+      cx.onchange = () => { cx.checked ? foraDoEnvio.delete(o.linha) : foraDoEnvio.add(o.linha); desenharEnvios(); };
+      l.append(cx, document.createTextNode('Vai no próximo envio'));
+      c.insertBefore(l, c.querySelector('.what'));
+    }
+    if (o.pago && !o.enviado){
       const reg = document.createElement('input'); reg.placeholder = 'Registo CTT (opcional)'; a.appendChild(reg);
       const b = botao('Já foi enviado', () => marcar(o, 'enviado', true, b, reg.value.trim())); a.appendChild(b);
     }
@@ -663,6 +918,90 @@ function editarCompra(r, b){
     catch(x){ bt.disabled = false; bt.textContent = 'Não guardou. Tenta outra vez'; }
   });
   r.appendChild(f);
+}
+// ─── Envios em lote (Rita, 15-12-2026) ───
+// «Preparar envio» põe as encomendas escolhidas num lote; o painel faz daqui o ficheiro dos CTT e as folhas para imprimir.
+// O código RU de cada envelope chega por email dos CTT, e o servidor põe-no sozinho na encomenda (de 5 em 5 minutos).
+const foraDoEnvio = new Set();
+const quandoLote = l => { const k = String(l).match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/); return k ? k[2] + '-' + k[1] + ' às ' + k[3] : l; };
+function abrirPagina(html){
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank');
+  if (!w) descarregar(new Blob([html], { type: 'text/html' }), 'sete-rosas.html');
+}
+function descarregar(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function desenharEnvios(procura){
+  const box = $('envios');
+  box.hidden = filtro !== 'enviar' || !!procura;
+  if (box.hidden) return;
+  box.innerHTML = '';
+  const porEnviar = dados.encomendas.filter(o => o.pago && !o.enviado);
+  // os envios em curso: um cartão por lote
+  const lotes = [...new Set(porEnviar.filter(o => o.lote).map(o => o.lote))].sort();
+  lotes.forEach(lote => {
+    const lista = porEnviar.filter(o => o.lote === lote).sort((a, b) => a.numero - b.numero);
+    const comCodigo = lista.filter(o => o.registo).length;
+    const c = document.createElement('div'); c.className = 'envio';
+    c.innerHTML = `<h3></h3><ol>
+      <li>Descarrega o ficheiro e carrega-o nos <a href="https://www.ctt.pt/empresas/enviar/correio-registado" target="_blank" rel="noopener">CTT</a> (Criar Envio de Correio Registado Nacional &gt; quantidade, 50 g, Bens &gt; Continuar &gt; Continuar &gt; Carregar ficheiro &gt; Concluir).<div class="actions a1"></div></li>
+      <li>Imprime as etiquetas e as cartinhas, e prepara os envelopes com a lista.<div class="actions a2"></div></li>
+      <li>Leva os envelopes à loja CTT e mostra o email dos CTT com os códigos. <span class="cod"></span><div class="actions a3"></div></li>
+      <li>Depois do balcão: cada cliente recebe o email de que o terço seguiu, com o código do registo.<div class="actions a4"></div></li>
+    </ol><div class="actions a5"></div>`;
+    c.querySelector('h3').textContent = 'Envio de ' + quandoLote(lote) + ' · ' + lista.length + (lista.length === 1 ? ' encomenda' : ' encomendas') +
+      ' (n.º ' + lista.map(o => o.numero).join(', ') + ')';
+    const prob = ENVIO.problemas(lista);
+    if (prob.length) c.insertBefore(Object.assign(document.createElement('p'), { className: 'aviso', textContent: 'Corrige antes de carregar nos CTT: ' + prob.join(' ') }), c.querySelector('ol'));
+    c.querySelector('.cod').innerHTML = comCodigo === lista.length ? '<span class="ok">Já chegaram os códigos todos.</span>'
+      : 'Códigos dos CTT: ' + comCodigo + ' de ' + lista.length + '. Chegam sozinhos do email dos CTT.';
+    c.querySelector('.a1').appendChild(botao('Ficheiro dos CTT', () =>
+      descarregar(new Blob([ENVIO.ficheiroCtt(lista)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        'sete-rosas-ctt-' + lote.slice(0, 10) + '.xlsx')));
+    [['Etiquetas', 'etiquetas'], ['Cartinhas', 'cartas'], ['Lista para picar', 'lista']].forEach(([t, tipo]) => {
+      const b = botao(t, () => abrirPagina(ENVIO.pagina(lista, tipo))); b.classList.add('soft'); c.querySelector('.a2').appendChild(b);
+    });
+    if (comCodigo < lista.length){
+      const b = botao('Procurar os códigos agora', async () => {
+        b.disabled = true; b.textContent = 'A procurar…';
+        try { const n = await servidor('procurarRegistos'); b.textContent = n ? n + ' códigos encontrados' : 'Ainda não chegou nenhum'; await carregar(); }
+        catch(e){ b.disabled = false; b.textContent = 'Não consegui. Tenta outra vez'; }
+      });
+      b.classList.add('soft'); c.querySelector('.a3').appendChild(b);
+    }
+    const ent = botao('Entregue no balcão', async () => {
+      const sem = lista.filter(o => !o.registo);
+      if (!confirm('Marcar as ' + lista.length + ' encomendas como enviadas e mandar o email a cada cliente?' +
+        (sem.length ? '\n\nAtenção: ' + sem.length + ' ainda sem código dos CTT (n.º ' + sem.map(o => o.numero).join(', ') + '). Essas pessoas recebem o email sem o código.' : ''))) return;
+      ent.disabled = true; ent.textContent = 'A enviar os emails…';
+      try { const n = await servidor('entregueNoBalcao', lote); ent.textContent = n + ' emails enviados'; await carregar(); }
+      catch(e){ ent.disabled = false; ent.textContent = 'Não consegui. Tenta outra vez'; }
+    });
+    c.querySelector('.a4').appendChild(ent);
+    const des = botao('Desfazer este envio', async () => {
+      if (!confirm('Tirar estas encomendas do envio? Voltam a «Pago, falta enviar» e ninguém recebe email.')) return;
+      des.disabled = true;
+      try { await servidor('desfazerLote', lote); await carregar(); } catch(e){ des.disabled = false; des.textContent = 'Não consegui. Tenta outra vez'; }
+    });
+    des.classList.add('soft'); c.querySelector('.a5').appendChild(des);
+    box.appendChild(c);
+  });
+  // o envio novo: as pagas ainda sem lote, menos as que se tiraram
+  const livres = porEnviar.filter(o => !o.lote), escolhidas = livres.filter(o => !foraDoEnvio.has(o.linha));
+  if (livres.length){
+    const c = document.createElement('div'); c.className = 'envio';
+    c.innerHTML = '<h3>Envio novo</h3><p class="note" style="text-align:left">Tira a marca «Vai no próximo envio» às encomendas que ficam para depois.</p><div class="actions"></div>';
+    const b = botao('Preparar envio de ' + escolhidas.length + (escolhidas.length === 1 ? ' encomenda' : ' encomendas'), async () => {
+      b.disabled = true; b.textContent = 'A preparar…';
+      try { await servidor('prepararEnvio', escolhidas.map(o => o.linha)); foraDoEnvio.clear(); await carregar(); }
+      catch(e){ b.disabled = false; b.textContent = 'Não consegui. Tenta outra vez'; }
+    });
+    b.disabled = !escolhidas.length;
+    c.querySelector('.actions').appendChild(b);
+    box.appendChild(c);
+  }
 }
 function botao(txt, fn){ const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = txt; b.onclick = fn; return b; }
 async function marcar(o, campo, valor, b, registo){
