@@ -495,7 +495,8 @@ const ENVIO = (() => {
   const ficheiroCtt = lista => xlsx(linhasCtt(lista));
 
   // ─── A página para imprimir: tipo 'etiquetas', 'cartas' ou 'lista' ───
-  const COLS = ['Terço', 'Pagela', 'Carta', 'Saquinho', 'Envelope', 'Etiqueta', 'Enviado'];
+  // sem a carta, por agora (Rita, 15-12-2026: não houve tempo nem papel para as cartinhas)
+  const COLS = ['Terço', 'Pagela', 'Saquinho', 'Envelope', 'Etiqueta', 'Enviado'];
   const TXT = '{nome}\n\nObrigada por teres encomendado o teu terço às Sete Rosas. Foi feito à mão, conta a conta, por uma de nós.\n\nEsperamos que o rezes muitas vezes, sozinha ou em família, e que te leve sempre mais perto de Jesus, pelas mãos de Maria.\n\nTemos um pedido: quando rezares com ele, tira uma fotografia e partilha-a no Instagram, a marcar {instagram}. Assim mais famílias descobrem o terço, e é essa a nossa missão.\n\nCom carinho,\na Rita e as Sete Rosas';
   function pagina(lista, tipo) {
     const cores = {};
@@ -947,7 +948,7 @@ function desenharEnvios(procura){
     const c = document.createElement('div'); c.className = 'envio';
     c.innerHTML = `<h3></h3><ol>
       <li>Descarrega o ficheiro e carrega-o nos <a href="https://www.ctt.pt/empresas/enviar/correio-registado" target="_blank" rel="noopener">CTT</a> (Criar Envio de Correio Registado Nacional &gt; quantidade, 50 g, Bens &gt; Continuar &gt; Continuar &gt; Carregar ficheiro &gt; Concluir).<div class="actions a1"></div></li>
-      <li>Imprime as etiquetas e as cartinhas, e prepara os envelopes com a lista.<div class="actions a2"></div></li>
+      <li>Imprime as etiquetas e prepara os envelopes com a lista.<div class="actions a2"></div></li>
       <li>Leva os envelopes à loja CTT e mostra o email dos CTT com os códigos. <span class="cod"></span><div class="actions a3"></div></li>
       <li>Depois do balcão: cada cliente recebe o email de que o terço seguiu, com o código do registo.<div class="actions a4"></div></li>
     </ol><div class="actions a5"></div>`;
@@ -960,7 +961,8 @@ function desenharEnvios(procura){
     c.querySelector('.a1').appendChild(botao('Ficheiro dos CTT', () =>
       descarregar(new Blob([ENVIO.ficheiroCtt(lista)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
         'sete-rosas-ctt-' + lote.slice(0, 10) + '.xlsx')));
-    [['Etiquetas', 'etiquetas'], ['Cartinhas', 'cartas'], ['Lista para picar', 'lista']].forEach(([t, tipo]) => {
+    // as cartinhas ('cartas') ficam de fora, por agora (Rita, 15-12-2026)
+    [['Etiquetas', 'etiquetas'], ['Lista para picar', 'lista']].forEach(([t, tipo]) => {
       const b = botao(t, () => abrirPagina(ENVIO.pagina(lista, tipo))); b.classList.add('soft'); c.querySelector('.a2').appendChild(b);
     });
     if (comCodigo < lista.length){
