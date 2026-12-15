@@ -511,8 +511,9 @@ const ENVIO = (() => {
   const ficheiroCtt = lista => xlsx(linhasCtt(lista));
 
   // ─── A página para imprimir: tipo 'etiquetas', 'cartas' ou 'lista' ───
-  // sem a carta, por agora (Rita, 15-12-2026: não houve tempo nem papel para as cartinhas)
-  const COLS = ['Terço', 'Pagela', 'Saquinho', 'Envelope', 'Etiqueta', 'Enviado'];
+  // sem a carta, por agora (Rita, 15-12-2026: não houve tempo nem papel para as cartinhas), e sem saquinho nem etiqueta:
+  // o saquinho é irrelevante, e um envelope pronto já leva a etiqueta (Rita, 15-12-2026)
+  const COLS = ['Terço', 'Pagela', 'Envelope', 'Enviado'];
   const TXT = '{nome}\n\nObrigada por teres encomendado o teu terço às Sete Rosas. Foi feito à mão, conta a conta, por uma de nós.\n\nEsperamos que o rezes muitas vezes, sozinha ou em família, e que te leve sempre mais perto de Jesus, pelas mãos de Maria.\n\nTemos um pedido: quando rezares com ele, tira uma fotografia e partilha-a no Instagram, a marcar {instagram}. Assim mais famílias descobrem o terço, e é essa a nossa missão.\n\nCom carinho,\na Rita e as Sete Rosas';
   function pagina(lista, tipo) {
     const cores = {};
