@@ -203,8 +203,10 @@ function enderecoDoPainel() {
   Logger.log(APP_URL + '?painel=' + chave_());
 }
 
+// O primeiro nome sempre com maiúscula, mesmo que a pessoa o tenha escrito em minúsculas (Rita, 15-12-2026)
 function primeiroNome_(nome) {
-  return String(nome || '').trim().split(/\s+/)[0] || '';
+  const n = String(nome || '').trim().split(/\s+/)[0] || '';
+  return n.charAt(0).toLocaleUpperCase('pt-PT') + n.slice(1);
 }
 
 function eur_(n) {
@@ -535,9 +537,10 @@ function avisarEnvio_(r) {
     subject: `Sete Rosas: a tua encomenda n.º ${numero} já seguiu`,
     htmlBody: emailHtml_([
       `Olá ${escapar_(primeiroNome_(r[C.nome - 1]))},`,
-      `A tua encomenda n.º ${numero} já seguiu por CTT, com a pagela dos mistérios e de como se reza.`,
-      registo ? `O registo dos CTT é <b>${escapar_(registo)}</b>.` : '',
-      'Quando o terço chegar e o rezarem a primeira vez, conta-nos como foi. Ajuda outras famílias a decidir.',
+      `A tua encomenda n.º ${numero} já seguiu pelos CTT, em correio registado, com a pagela dos mistérios e de como se reza.`,
+      registo ? `O código do registo é <b>${escapar_(registo)}</b>. Podes acompanhar o envio no <a href="https://appserver2.ctt.pt/feapl_2/app/open/objectSearch/objectSearch.jspx?objects=${encodeURIComponent(registo)}" style="color:#9a7843">site dos CTT</a>.` : '',
+      'Quando chegar, diz-nos, por favor: basta responderes a este email.',
+      'E se gostares, partilha uma fotografia no Instagram e identifica-nos em <b>@seterosas</b> e <b>@ritacastro.pt</b>. Assim mais famílias descobrem o terço.',
       `<a href="${link}" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Deixar a minha opinião</a>`
     ].filter(Boolean))
   });
