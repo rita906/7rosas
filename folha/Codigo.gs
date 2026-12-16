@@ -1022,6 +1022,24 @@ function linkMbway_(numero, ateHHMM) {
   return s.url;
 }
 
+// O link MB WAY de uma encomenda por transferência expirou sem pagamento: a encomenda cancela-se sozinha, sem novo adiamento,
+// e a cliente recebe o email (Rita, 16-12-2026). O terço já voltou à loja em tratarSessao_.
+function linkMbwayCaducou_(numero, s) {
+  const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
+  const linha = numero + 1;
+  const r = enc.getRange(linha, 1, 1, C.lote).getValues()[0];
+  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Passou para MB WAY')) return;
+  const hora = Utilities.formatDate(new Date(s.expires_at * 1000), 'Europe/Lisbon', 'HH:mm');
+  enc.getRange(linha, C.nota).setValue(`Cancelada: o MB WAY não foi pago até às ${hora} (${s.id})`);
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} foi cancelada`,
+    `${r[2]} não pagou o link MB WAY até às ${hora}. A encomenda foi cancelada, o terço voltou à loja e ela recebeu o email a avisar.`);
+  const email = String(r[C.email - 1] || '');
+  if (email) MailApp.sendEmail({ to: email, name: 'Sete Rosas', subject: `Sete Rosas: a encomenda n.º ${numero} foi cancelada`,
+    htmlBody: emailHtml_([`Olá ${escapar_(primeiroNome_(r[2]))},`,
+      `Como o pagamento por MB WAY não chegou até às ${hora}, cancelámos a encomenda n.º ${numero} e o terço voltou à loja.`,
+      `Se ainda quiseres um terço, podes comprá-lo em <a href="${LOJA_URL}/#comprar" style="color:#9a7843">seterosas.pt</a>, enquanto houver.`]) });
+}
+
 // Vê na Stripe como está uma sessão e trata dela: paga → encomenda; expirada → peças de volta à loja
 function tratarSessao_(id) {
   const s = stripe_('get', 'checkout/sessions/' + encodeURIComponent(id), { expand: ['line_items'] });
@@ -1036,6 +1054,7 @@ function tratarSessao_(id) {
     }
     if (s.status === 'expired') {
       minhas.filter(p => p.estado === 'Reservado').forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
+      if (s.metadata && s.metadata.encomenda_antiga) try { linkMbwayCaducou_(Number(s.metadata.encomenda_antiga), s); } catch (err) { console.error(err); }
       return { pago: false, expirou: true };
     }
     // Pagamento a decorrer (aprovado no site, à espera da app MB WAY): a reserva estica mais 30 minutos
