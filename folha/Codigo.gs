@@ -661,11 +661,11 @@ function doPost(e) {
 const PRECO_TERCO = 20;
 const RESERVA_MIN = 30;
 // Paga-se por MB WAY (na Stripe da Azimute, que o TOP Club ignora pela marca sete_rosas desde 13-12-2026) ou por transferência
-// bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 24 horas para transferir e mandar
-// o comprovativo, e a Rita confirma no painel, no botão «O dinheiro chegou». Para tirar um dos dois, tira-se daqui.
+// bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 1 hora para transferir e mandar
+// o comprovativo (eram 24 horas até 16-12-2026, Rita), e a Rita confirma no painel, no botão «O dinheiro chegou». Para tirar um dos dois, tira-se daqui.
 const METODOS = ['mbway', 'transferencia'];
 const METODO = METODOS.length === 1 ? METODOS[0] : 'ambos';
-const RESERVA_TRF_H = 24;
+const RESERVA_TRF_H = 1;
 const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
 const TITULAR = 'Azimute Total, Lda.';
 const trf_ = n => 'TRF-' + n;
@@ -843,7 +843,7 @@ function checkout_(corpo) {
   } finally { lock.releaseLock(); }
 }
 
-// A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 24 horas
+// A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 1 hora
 function reservarTransferencia_(escolhidas, cli, agora) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
@@ -867,7 +867,7 @@ function reservarTransferencia_(escolhidas, cli, agora) {
       htmlBody: emailHtml_([
         `Olá ${escapar_(primeiroNome_(cli.nome))},`,
         `Obrigada pela tua compra! O número da tua encomenda é o <b>${numero}</b>.`,
-        `${escolhidas.length > 1 ? 'Os teus terços ficam reservados' : 'O teu terço fica reservado'} durante 24 horas. Tens até <b>${ateTxt}</b> para transferir <b>${eur_(total)}</b> e nos enviares o comprovativo:`,
+        `${escolhidas.length > 1 ? 'Os teus terços ficam reservados' : 'O teu terço fica reservado'} durante 1 hora. Tens até <b>${ateTxt}</b> para transferir <b>${eur_(total)}</b> e nos enviares o comprovativo:`,
         `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
         escapar_(texto).replace(/\n/g, '<br>'),
         `Para enviares o comprovativo, <b>responde a este email</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
@@ -899,7 +899,7 @@ function transferenciaPaga_(linha) {
 
 // O comprovativo chega como resposta ao email da encomenda, com o n.º no assunto (Rita, 13-12-2026). A vigia procura-o no
 // Gmail da Rita: um email com anexo, que não seja dela, com «encomenda» e o n.º no assunto ou vindo do email de quem comprou.
-// Se o encontrar, a reserva já não cai às 24 horas: fica à espera de a Rita ver o banco e carregar em «O dinheiro chegou».
+// Se o encontrar, a reserva já não cai ao fim da hora: fica à espera de a Rita ver o banco e carregar em «O dinheiro chegou».
 const ESPERA_COMPROVATIVO_DIAS = 7;
 function procurarComprovativos_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -921,11 +921,11 @@ function procurarComprovativos_() {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: chegou o comprovativo da encomenda n.º ${numero}`,
       `${r[2]} mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)}.\n\n` +
       `Vê no banco se o dinheiro entrou e carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
-      `Até lá o terço continua guardado, já sem o prazo das 24 horas.\n\nO email: ${fios[0].getPermalink()}`);
+      `Até lá o terço continua guardado, já sem o prazo de 1 hora.\n\nO email: ${fios[0].getPermalink()}`);
   });
 }
 
-// Passaram as 24 horas sem dinheiro nem comprovativo. Não se cancela sozinho (Rita, 13-12-2026: «o cancelamento tem que ter o
+// Passou a hora sem dinheiro nem comprovativo. Não se cancela sozinho (Rita, 13-12-2026: «o cancelamento tem que ter o
 // meu check»): o terço continua guardado, a encomenda fica marcada e a Rita recebe um email. Quem cancela é ela, no painel.
 function transferenciaPrazo_(numero) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -937,9 +937,9 @@ function transferenciaPrazo_(numero) {
   const ate = new Date(Date.now() + ESPERA_COMPROVATIVO_DIAS * 86400000);
   minhas.forEach(p => f.getRange(p.linha, PECAS.ate).setValue(ate));
   if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
-  enc.getRange(linha, C.nota).setValue('Transferência: passaram 24 horas sem comprovativo. Confirma no banco e cancela no painel, se for caso disso');
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} passou as 24 horas`,
-    `${r[2]} (${r[C.email - 1]}) não mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)} nas 24 horas.\n\n` +
+  enc.getRange(linha, C.nota).setValue('Transferência: passou 1 hora sem comprovativo. Confirma no banco e cancela no painel, se for caso disso');
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} passou a hora do prazo`,
+    `${r[2]} (${r[C.email - 1]}) não mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)} dentro de 1 hora.\n\n` +
     `Vê no banco se o dinheiro entrou. Se entrou, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
     `Se não entrou, carrega em «Cancelar a encomenda»: o terço volta à loja e a pessoa recebe um email a avisar.\n\n` +
     `Até decidires, o terço continua guardado.`);
@@ -977,6 +977,49 @@ function transferenciaCaducou_(numero) {
         'Não recebemos a transferência, por isso cancelámos a encomenda e o terço voltou à loja.',
         `Se ainda o quiseres, podes comprá-lo outra vez em <a href="${LOJA_URL}/#comprar" style="color:#9a7843">seterosas.pt</a>, enquanto estiver livre. Se já tinhas transferido, responde a este email e resolvemos.`]) });
   } catch (err) { console.error(err); }
+}
+
+// Uma encomenda por transferência que passa a MB WAY (Rita, 16-12-2026, a encomenda n.º 9): cria uma página de pagamento da
+// Stripe, igual à da loja e com a marca sete_rosas, que expira à hora dada (hoje, hora de Lisboa; a Stripe pede pelo menos
+// 30 minutos). As peças passam para essa sessão, e a vigia trata do resto: paga, nasce a encomenda nova e a cliente recebe a
+// confirmação; expirada, o terço volta à loja. A encomenda antiga fica marcada, fora do circuito da transferência.
+// Corre-se no editor, pela função linkMbwayEncomenda, e o link chega por email à Rita.
+const LINK_MBWAY = { numero: 9, ate: '16:00' };
+function linkMbwayEncomenda() { return linkMbway_(LINK_MBWAY.numero, LINK_MBWAY.ate); }
+function linkMbway_(numero, ateHHMM) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const enc = ss.getSheetByName('Encomendas');
+  const linha = numero + 1;
+  const r = enc.getRange(linha, 1, 1, C.lote).getValues()[0];
+  if (r[0] !== numero || r[C.pago - 1] === true) throw new Error('A encomenda ' + numero + ' não existe ou já está paga');
+  const minhas = lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado');
+  if (!minhas.length) throw new Error('A encomenda ' + numero + ' já não tem terços reservados');
+  const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd');
+  const off = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'XXX');
+  const expira = Math.floor(new Date(hoje + 'T' + ateHHMM + ':00' + off).getTime() / 1000);
+  const m = String(r[C.morada - 1]).match(/^(.*),\s*(\d{4}-\d{3})\s+(.*)$/) || [];
+  const email = String(r[C.email - 1] || '').trim();
+  const nif = String(r[C.nif - 1] || '').replace(/\D/g, '');
+  const s = stripe_('post', 'checkout/sessions', {
+    customer_email: email, mode: 'payment', locale: 'pt', payment_method_types: ['mb_way'],
+    line_items: minhas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
+      product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos.', images: [fotoUrl_(p.foto)] } } })),
+    custom_text: { submit: { message: `Depois de pagares, aprova o pagamento na app MB WAY. Este link é válido até hoje às ${ateHHMM}.` } },
+    expires_at: expira,
+    success_url: LOJA_URL + '/?pago={CHECKOUT_SESSION_ID}',
+    cancel_url: LOJA_URL + '/',
+    payment_intent_data: { metadata: { sete_rosas: '1', pecas: minhas.map(p => p.id).join(','), encomenda_antiga: String(numero) } },
+    metadata: Object.assign({ sete_rosas: '1', pecas: minhas.map(p => p.id).join(','), encomenda_antiga: String(numero) },
+      m[1] ? { nome: r[2], tel: String(r[C.tel - 1]), morada: m[1], cp: m[2], localidade: m[3], consentimento: new Date().toISOString() } : {},
+      m[1] && nif ? { nif } : {}, m[1] && nif && r[C.nomeFiscal - 1] ? { nome_fiscal: String(r[C.nomeFiscal - 1]) } : {})
+  });
+  const f = folhaPecas_();
+  minhas.forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Reservado', new Date(expira * 1000), s.id]]));
+  enc.getRange(linha, C.nota).setValue(`Passou para MB WAY: link válido até ${ateHHMM} de ${hoje} (${s.id}). Paga, nasce uma encomenda nova; senão, o terço volta à loja`);
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: link MB WAY da encomenda n.º ${numero}`,
+    `${r[2]} (${email}), ${eur_(Number(r[C.total - 1]) || 0)}, válido até hoje às ${ateHHMM}:\n\n${s.url}`);
+  console.log(s.url);
+  return s.url;
 }
 
 // Vê na Stripe como está uma sessão e trata dela: paga → encomenda; expirada → peças de volta à loja
