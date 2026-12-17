@@ -1145,7 +1145,29 @@ function espera_(corpo) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try { gravarEspera_(email, nome, pedidos, corpo.consentimento === true); } finally { lock.releaseLock(); }
+  confirmarEspera_(email, nome, pedidos);
   return json_({ ok: true });
+}
+
+// Quem entra na lista de espera recebe logo um email a confirmar o que pediu (Rita, 17-12-2026): havia pessoas sem
+// saber se tinham ficado inscritas ou se faltava fazer alguma coisa. O mesmo pedido repetido em 10 minutos não manda
+// outro email, e uma falha no envio nunca impede a inscrição, que já ficou gravada.
+function confirmarEspera_(email, nome, pedidos) {
+  try {
+    const t = pedidos.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
+    const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
+    const cache = CacheService.getScriptCache();
+    const k = 'conf:' + email + ':' + t.join('|');
+    if (cache.get(k) || MailApp.getRemainingDailyQuota() < 20) return;   // os emails das encomendas têm prioridade
+    MailApp.sendEmail({ to: email, name: 'Sete Rosas', subject: 'Sete Rosas: estás na lista de espera',
+      htmlBody: emailHtml_([primeiroNome_(nome) ? `Olá ${escapar_(primeiroNome_(nome))},` : 'Olá,',
+        `Ficaste na lista de espera. Pediste ${pediste}.`,
+        'Não precisas de fazer mais nada. Quando sair a próxima fornada, mandamos-te um email a avisar.',
+        'A lista de espera não guarda terços: são poucos, e quem comprar primeiro leva-os. Por isso, quando o email chegar, não demores.',
+        'Se quiseres mudar o que pediste, volta a inscrever-te com este email, e fica valendo o pedido novo.',
+        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
+    cache.put(k, '1', 600);
+  } catch (e) { console.error('Confirmação da lista de espera: ' + e); }
 }
 
 // ─── O PDF «Como rezar o terço» em troca do email (13-12-2026) ───
@@ -1217,6 +1239,7 @@ function entrarNaEspera_(id, t, corpo) {
     const g = folhaPdf_();
     if (!g.getRange(linha, PDFS.espera).getValue()) g.getRange(linha, PDFS.espera).setValue(new Date());
   } finally { lock.releaseLock(); }
+  confirmarEspera_(email, '', pedidos);
   return { ok: true };
 }
 
