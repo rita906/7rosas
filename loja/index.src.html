@@ -220,6 +220,16 @@ input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline
 .op{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:8px}
 .op .r{color:var(--rose);font-size:20px;letter-spacing:2px}
 .op .quem{font-size:14px;color:var(--muted)}
+/* As opiniões logo a seguir ao topo (Rita, 19-12-2026): cartões lado a lado, que se deslizam no telemóvel */
+.opinioes-topo{padding-top:0!important;padding-bottom:8px;margin-top:-18px}
+.op-resumo{margin:0 0 12px;text-align:center;font-size:15px;color:var(--ink)}
+.op-resumo .r{color:var(--rose);letter-spacing:2px;font-size:18px;margin-right:4px}
+.opinioes-topo .ops{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.opinioes-topo .ops::-webkit-scrollbar{display:none}
+.opinioes-topo .op{flex:0 0 82%;scroll-snap-align:center;box-shadow:0 6px 18px rgba(75,64,56,.07)}
+.opinioes-topo .op .t{margin:0;font-size:15px;line-height:1.5;white-space:pre-line}
+.opinioes-topo .op .r{font-size:16px}
+@media(min-width:760px){.opinioes-topo .ops{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.opinioes-topo .op{flex:none}}
 
 /* o resto, como estava */
 .paz{gap:6px}
@@ -284,6 +294,11 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
     <div class="selos"><span>Portes incluídos</span><span>Enviamos em até 5 dias úteis</span><span>MB WAY ou transferência</span></div>
   </header>
+
+  <section class="opinioes-topo" id="opinioes" hidden aria-labelledby="t-op">
+    <p class="op-resumo"><span class="r" aria-hidden="true">✿✿✿✿✿</span> <b id="t-op">O que dizem as famílias</b></p>
+    <div class="ops" id="opsList"></div>
+  </section>
 
   <section class="loja" id="comprar" aria-labelledby="t-comprar">
     <div class="head">
@@ -410,13 +425,6 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     </ul>
   </section>
 
-  <section id="opinioes" hidden aria-labelledby="t-op">
-    <div class="head">
-      <p class="kicker">As opiniões</p>
-      <h2 id="t-op">O que dizem as famílias</h2>
-    </div>
-    <div class="ops" id="opsList"></div>
-  </section>
 
   <section aria-labelledby="t-perguntas">
     <div class="head"><h2 id="t-perguntas">Perguntas</h2></div>
@@ -878,7 +886,7 @@ function opinioes(lista){
   lista.forEach(o=>{const d=document.createElement("div");d.className="op";
     d.innerHTML='<span class="r"></span><p class="t"></p><span class="quem"></span>';
     d.querySelector(".r").textContent="✿".repeat(o.rosas);d.querySelector(".r").setAttribute("aria-label",o.rosas+" rosas em 5");
-    d.querySelector(".t").textContent=o.texto;d.querySelector(".quem").textContent=o.nome+(o.data?" · "+o.data:"");box.appendChild(d)});
+    d.querySelector(".t").textContent="«"+o.texto.replace(/[ \t]+/g," ").trim()+"»";d.querySelector(".quem").textContent=o.nome+(o.data?" · "+o.data:"");box.appendChild(d)});
   $("opinioes").hidden=false;
 }
 $("pform").addEventListener("submit",async e=>{
