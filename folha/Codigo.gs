@@ -1356,17 +1356,17 @@ function avisarEsperaAntes(chave, quantos, hora) {
   let enviados = 0;
   Object.keys(porEmail).forEach(em => {
     const p = porEmail[em];
-    const t = p.itens.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
+    const t = p.itens.map(x => `${x.q} ${x.q === 1 ? 'terço' : 'terços'} ${x.cor === SEM_COR ? 'de qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
     MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
-        `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, de só ${quantos} terços.`,
+        `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, com apenas ${quantos} terços.`,
         `Na lista de espera pediste ${pediste}.`,
-        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço.` +
-          (metodos ? ` Pagas por ${metodos}.` : ''),
+        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com uma pagela que ensina a rezá-lo.` +
+          (metodos ? ` Podes pagar por ${metodos}, e enviamos` : ' Enviamos') + ' o terço em até 5 dias úteis.',
         ...notaNatal_(),
-        `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email, com o botão para escolheres o teu, ou podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
-        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
+        `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email com o botão para escolheres o teu. Também podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
+        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
     enviados++;
   });
   return enviados;
@@ -1399,19 +1399,19 @@ function avisarEspera(chave) {
   let enviados = 0;
   Object.keys(porEmail).forEach(em => {
     const p = porEmail[em];
-    const t = p.itens.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
+    const t = p.itens.map(x => `${x.q} ${x.q === 1 ? 'terço' : 'terços'} ${x.cor === SEM_COR ? 'de qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
     MailApp.sendEmail({ to: em, name: 'Sete Rosas',
-      subject: quantos ? `Sete Rosas: saiu uma fornada nova, só ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
+      subject: quantos ? `Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
-        `Estás na lista de espera, por isso és das primeiras pessoas a saber: saiu agora uma fornada nova${quantos ? `, de só ${quantos} terços` : ''}.`,
+        `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
         `Na lista de espera pediste ${pediste}.`,
-        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço. ` +
-          (metodos ? `Pagas por ${metodos}, e chega` : 'Chega') + ' a tua casa em até 5 dias úteis.',
+        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com uma pagela que ensina a rezá-lo. ` +
+          (metodos ? `Podes pagar por ${metodos}, e enviamos` : 'Enviamos') + ' o terço em até 5 dias úteis.',
         ...notaNatal_(),
         'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
-        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
+        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
     p.linhas.forEach(l => f.getRange(l, ESPERA.avisado).setValue(new Date()));
     enviados++;
   });
