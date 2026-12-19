@@ -121,8 +121,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .oferta b{color:var(--rose)}
 .oferta p{margin:0 0 6px}.oferta p:last-child{margin:0}
 .oferta-guia{font-size:13.5px;color:var(--muted)}.oferta-guia a{color:var(--gold)}
-.oferta .escolha{border:0;margin:8px 0;padding:0;display:grid;gap:6px;text-align:left}
-.oferta .escolha legend{font-weight:700;margin:0 auto 6px;text-align:center}
+.opcoes{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opcoes legend{font-family:inherit;font-weight:700;font-size:17px;margin:0 0 10px;padding:0;color:var(--ink)}
+.opcao{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 12px 12px;border:2px solid var(--line);border-radius:16px;background:var(--paper);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.opcao input{position:absolute;opacity:0;pointer-events:none}
+.opcao .op-t{font-weight:700;font-size:15px;color:var(--ink);padding-right:26px}
+.opcao .op-p{font-size:26px;font-weight:700;color:var(--gold);line-height:1.1}
+.opcao .op-d{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.opcao:has(input:checked){border-color:var(--rose);background:var(--blush)}
+.opcao:has(input:checked)::after{content:"✓";position:absolute;top:10px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--rose);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.opcao:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
 .grande-foto{position:fixed;inset:0;z-index:50;background:rgba(40,32,26,.85);display:grid;place-items:center;padding:16px;grid-template-rows:1fr auto;gap:14px}
 .grande-foto img{max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;align-self:end}
 .grande-foto .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -278,10 +286,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <div class="oferta" id="oferta">
       <p><b>25 € cada, com portes incluídos</b>, e com o guia «Vamos Conhecer Jesus» de oferta (vale 7,99 €).</p>
       <p class="oferta-guia">O guia foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. <a href="#ebook">Ver o guia</a></p>
-      <fieldset class="escolha" id="escolhaGuia" hidden><legend>Só hoje, para a lista de espera: qual preferes?</legend>
-        <label class="consent"><input type="radio" name="oferta" value="guia" checked><span><b>Terço + guia, 25 €</b></span></label>
-        <label class="consent"><input type="radio" name="oferta" value="simples"><span><b>Só o terço, 20 €</b>: a última vez a este preço</span></label>
-      </fieldset>
+      <p id="avisoVinte" hidden><b>Só hoje, para a lista de espera:</b> também podes levar só o terço, a 20 €, pela última vez a este preço. Escolhes ao comprar.</p>
       <p><b>Limitado a 2 terços por compra.</b></p>
     </div>
     <p class="hint">Cada fotografia mostra um terço diferente, e o número diz quantos restam iguais a esse. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. O Arco da Aliança tem as cores do arco-íris, o sinal da aliança de Deus com Noé (Génesis 9,13): nesse, as cores variam de terço para terço, consoante as contas disponíveis.</p>
@@ -290,6 +295,10 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <p class="vazio" id="vazio" hidden></p>
 
     <form class="espera dados" id="dados" hidden novalidate>
+      <fieldset class="opcoes" id="escolhaGuia" hidden><legend>Escolhe a tua opção</legend>
+        <label class="opcao"><input type="radio" name="oferta" value="guia" checked><span class="op-t">Terço + guia</span><span class="op-p">25 €</span><span class="op-d">Com o guia «Vamos Conhecer Jesus» (vale 7,99 €), por email</span></label>
+        <label class="opcao"><input type="radio" name="oferta" value="simples"><span class="op-t">Só o terço</span><span class="op-p">20 €</span><span class="op-d">Sem o guia. Só hoje: a última vez a este preço</span></label>
+      </fieldset>
       <h3>Para onde enviamos?</h3>
       <div class="row">
         <div class="field"><label for="cNome">Nome</label><input id="cNome" autocomplete="name"></div>
@@ -694,6 +703,7 @@ function atualizar(){
   }
   desenhar();
   $("escolhaGuia").hidden=!(loja.precoSemGuia&&loja.aberta);
+  $("avisoVinte").hidden=!(loja.precoSemGuia&&loja.aberta);
   const met=loja.metodos||["mbway","transferencia"];
   document.querySelectorAll("input[name=metodo]").forEach(r=>{r.closest("label").hidden=!met.includes(r.value);if(!met.includes(r.value)&&r.checked){const o=document.querySelector('input[name=metodo][value="'+met[0]+'"]');if(o)o.checked=true}});
   $("metodo").hidden=met.length<2;
@@ -702,7 +712,7 @@ function atualizar(){
   $("pagas").hidden=$("comprarBt").hidden;
   $("comprarBt").disabled=!pode;
   if(!pode)$("dados").hidden=true;
-  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Comprar")+" · "+eur(n*precoAtual()):"Toca no terço que queres";
+  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço")+(loja.precoSemGuia?"":" · "+eur(n*precoAtual())):"Comprar · "+eur(n*precoAtual())):"Toca no terço que queres";
   // lista de espera: com a pré-venda fechada, ou sempre que há uma cor esgotada (Rita, 13-12-2026: antes só aparecia
   // a quem tocasse numa cor esgotada)
   const espera=!loja.aberta||t===0||CORES.some(c=>!daCor(c.id));
@@ -741,7 +751,7 @@ async function comprar(){
   if(!loja.aberta||!sel.length)return;
   const bt=$("comprarBt"),err=$("erro");err.hidden=true;
   // primeiro toque: pede os dados de envio; segundo: confere-os e segue para o pagamento
-  if($("dados").hidden){$("dados").hidden=false;atualizar();$("dados").scrollIntoView({behavior:"smooth",block:"center"});$("cNome").focus({preventScroll:true});return}
+  if($("dados").hidden){$("dados").hidden=false;atualizar();$("dados").scrollIntoView({behavior:"smooth",block:"start"});if($("escolhaGuia").hidden)$("cNome").focus({preventScroll:true});return}
   const v=id=>$(id).value.trim();
   const cliente={nome:v("cNome"),tel:v("cTel"),email:v("cEmail"),morada:v("cMorada"),cp:v("cCp"),localidade:v("cLocal"),consentimento:$("cAut").checked,nif:$("cFat").checked?v("cNif").replace(/\D/g,""):"",nomeFiscal:$("cFat").checked?v("cNomeFat"):""};
   const falta=[];if(!cliente.nome)falta.push("o nome");if(cliente.tel.replace(/\D/g,"").length<9)falta.push("o telemóvel");
