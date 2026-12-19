@@ -1387,7 +1387,7 @@ function avisarEsperaAntes(chave, quantos, hora) {
     const p = porEmail[em];
     const t = p.itens.map(x => `${x.q} ${x.q === 1 ? 'terço' : 'terços'} ${x.cor === SEM_COR ? 'de qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
-    MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
+    MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Lista de Espera Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, com apenas ${quantos} terços.`,
         `Esta fornada é só para a lista de espera: às ${hora} recebes um email com um link só teu, e quem não está na lista vê a loja fechada.`,
@@ -1433,7 +1433,7 @@ function avisarEspera(chave) {
     const t = p.itens.map(x => `${x.q} ${x.q === 1 ? 'terço' : 'terços'} ${x.cor === SEM_COR ? 'de qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
     MailApp.sendEmail({ to: em, name: 'Sete Rosas',
-      subject: quantos ? `Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
+      subject: quantos ? `Lista de Espera Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Lista de Espera Sete Rosas: saiu uma fornada nova',
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
         'Esta fornada é só para a lista de espera. Quem não está na lista vê a loja fechada: o botão aqui em baixo é só teu, por isso não o partilhes.',

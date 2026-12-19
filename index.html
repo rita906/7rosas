@@ -189,6 +189,7 @@ input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline
 .quadrados{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px;width:100%;max-width:420px}
 @media (min-width:520px){.quadrados{grid-template-columns:repeat(4,1fr);max-width:none}}
 .quadrados figure{margin:0;display:grid;gap:6px;justify-items:center}
+.quadrados.dois{grid-template-columns:repeat(2,1fr);max-width:420px}
 .quadrados figcaption{font-family:var(--display);font-size:17px;line-height:1.2}
 .q{display:block;width:100%;aspect-ratio:1;position:relative;overflow:hidden;border-radius:14px;background:#6b4a31}
 .q::before{content:"";position:absolute;inset:-14px;background:var(--f) center/cover;filter:blur(12px)}
@@ -269,7 +270,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
 <div class="wrap">
   <header class="topo" id="topo">
-    <img class="foto" src="img/fotos/terco-arco-iris.jpg?v=2" alt="Terço Arco da Aliança feito à mão, com contas das cores do arco-íris e cruz de madeira" width="720" height="960">
+    <img class="foto" src="img/fotos/terco-arco-da-alianca.jpg" alt="Terço Arco da Aliança feito à mão, com contas das cores do arco-íris e cruz de madeira" width="828" height="1200">
     <h1>Terços feitos à mão por sete irmãs</h1>
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
     <div class="selos"><span>Portes incluídos</span><span>Enviamos em até 5 dias úteis</span><span>MB WAY ou transferência</span></div>
@@ -338,6 +339,10 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <div class="arrasto" aria-hidden="true"><div class="beads grande" id="arrasto"></div></div>
     <p class="prose">Em cada Ave-Maria, arrastas uma conta com os dedos, e ela fica fixa onde a deixaste. Se a reza for interrompida, se o terço cair ao chão ou se a criança adormecer a meio, as contas mostram em que Ave-Maria ias.</p>
     <p class="hint">Na imagem: quatro contas já arrastadas, quatro Ave-Marias rezadas.</p>
+    <div class="quadrados dois" role="list" aria-label="Fotografias de como se arrastam as contas">
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/contagem-1.jpg)"><img src="img/fotos/contagem-1.jpg" alt="Mãos a segurar um terço, com as contas já rezadas arrastadas para um lado" loading="lazy" width="900" height="1200"></span><figcaption>As contas ficam onde as deixas</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/contagem-2.jpg)"><img src="img/fotos/contagem-2.jpg" alt="Dedos a arrastar uma conta do terço em cada Ave-Maria" loading="lazy" width="900" height="1200"></span><figcaption>Uma conta em cada Ave-Maria</figcaption></figure>
+    </div>
   </section>
 
   <section aria-labelledby="t-pv">
@@ -363,10 +368,13 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p>Às vezes um nó fica mais gordo ou uma conta mais torta. Não o escondemos: é a marca de quem os fez. Nenhum sai igual a outro.</p>
     </div>
     <div class="quadrados" role="list" aria-label="Fotografias dos nossos terços">
-      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-rosa-de-lisieux.jpg?v=2)"><img src="img/fotos/terco-rosa-de-lisieux.jpg?v=2" alt="Terço Rosa de Lisieux, em rosa e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Rosa de Lisieux</figcaption></figure>
-      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-manto-de-maria.jpg?v=2)"><img src="img/fotos/terco-manto-de-maria.jpg?v=2" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Manto de Maria</figcaption></figure>
-      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-carmelo.jpg?v=2)"><img src="img/fotos/terco-carmelo.jpg?v=2" alt="Terço Carmelo, em tons de castanho e creme, com cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Carmelo</figcaption></figure>
-      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-arco-iris-aberto.jpg?v=2)"><img src="img/fotos/terco-arco-iris-aberto.jpg?v=2" alt="Terço Arco da Aliança, com contas das cores do arco-íris e cruz de madeira" loading="lazy" width="720" height="960"></span><figcaption>Arco da Aliança</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-rosa-de-lisieux-1.jpg)"><img src="img/fotos/terco-rosa-de-lisieux-1.jpg" alt="Terço Rosa de Lisieux, em vermelho e branco, com cruz de madeira" loading="lazy" width="763" height="1200"></span><figcaption>Rosa de Lisieux</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-rosa-de-lisieux-2.jpg)"><img src="img/fotos/terco-rosa-de-lisieux-2.jpg" alt="Terço Rosa de Lisieux, em rosa e vermelho, com cruz de madeira" loading="lazy" width="768" height="1200"></span><figcaption>Rosa de Lisieux</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-manto-de-maria-1.jpg)"><img src="img/fotos/terco-manto-de-maria-1.jpg" alt="Terço Manto de Maria, em azul e branco, com cruz de madeira" loading="lazy" width="706" height="1200"></span><figcaption>Manto de Maria</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-manto-de-maria-2.jpg)"><img src="img/fotos/terco-manto-de-maria-2.jpg" alt="Terço Manto de Maria, em branco e azul, com cruz de madeira" loading="lazy" width="840" height="1200"></span><figcaption>Manto de Maria</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-carmelo-1.jpg)"><img src="img/fotos/terco-carmelo-1.jpg" alt="Terço Carmelo, com contas de madeira e cruz de madeira" loading="lazy" width="900" height="1200"></span><figcaption>Carmelo</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-carmelo-2.jpg)"><img src="img/fotos/terco-carmelo-2.jpg" alt="Terço Carmelo, em cinzento escuro e creme, com cruz de madeira" loading="lazy" width="900" height="1200"></span><figcaption>Carmelo</figcaption></figure>
+      <figure role="listitem"><span class="q" style="--f:url(img/fotos/terco-arco-da-alianca.jpg)"><img src="img/fotos/terco-arco-da-alianca.jpg" alt="Terço Arco da Aliança, com contas das cores do arco-íris e cruz de madeira" loading="lazy" width="828" height="1200"></span><figcaption>Arco da Aliança</figcaption></figure>
     </div>
   </section>
 
@@ -572,10 +580,10 @@ function desenhar(){
   const box=$("pecas");box.innerHTML="";
   const lista=(loja.pecas||[]).filter(p=>!loja.aberta||!filtro||p.cor===filtro);
   // Os terços iguais (a mesma cor e a mesma fotografia) aparecem num só cartão, com quantos restam e a quantidade a levar
-  // Os terços postos em lote (a mesma fotografia para vários) juntam-se por cor: é um só terço à venda, e as fotografias
-  // diferentes da mesma cor são exemplos de como as contas variam. Um terço fotografado sozinho mantém o seu cartão.
+  // Desde 19-12-2026 (Rita) cada fotografia é uma variante e tem o seu cartão, com quantos restam: cada pessoa escolhe
+  // exatamente o terço que quer. Antes, as fotografias diferentes da mesma cor juntavam-se num só cartão, como exemplos.
   const vezes={};lista.forEach(p=>vezes[p.foto]=(vezes[p.foto]||0)+1);
-  const grupos=[];lista.forEach(p=>{const ch=vezes[p.foto]>1?"cor:"+p.cor:"foto:"+p.foto;let g=grupos.find(x=>x.ch===ch);if(!g){g={ch,ps:[],fotos:[],cor:p.cor};grupos.push(g)}g.ps.push(p);if(!g.fotos.includes(p.foto))g.fotos.push(p.foto)});
+  const grupos=[];lista.forEach(p=>{const ch="foto:"+p.foto;let g=grupos.find(x=>x.ch===ch);if(!g){g={ch,ps:[],fotos:[],cor:p.cor};grupos.push(g)}g.ps.push(p);if(!g.fotos.includes(p.foto))g.fotos.push(p.foto)});
   grupos.forEach(g=>{
     const p=g.ps[0], varios=g.ps.length>1, k=g.ps.filter(x=>sel.includes(x.id)).length, on=k>0;
     const livres=()=>g.ps.filter(x=>!sel.includes(x.id));
