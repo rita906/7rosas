@@ -1327,6 +1327,10 @@ function tirarPeca(chave, id) {
   return lojaPainel(chave);
 }
 
+// A nota dos envios no Natal (Rita, 19-12-2026): aparece nos emails da fornada até 31-12-2026 e depois sai sozinha
+const notaNatal_ = () => Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd') <= '2026-12-31'
+  ? ['<i>Nota: entre 24 e 31 de dezembro, os envios podem sofrer atrasos por motivos alheios a nós.</i>'] : [];
+
 // O aviso antes da fornada (Rita, 19-12-2026): «hoje às 21h sai uma fornada de 25 terços». Vai a toda a lista de espera e não
 // marca ninguém como avisado, para que à hora marcada todos recebam também o email de que a fornada saiu (avisarEspera).
 // O número e a hora vêm do painel, porque os terços podem ainda não estar todos na loja quando este email sai.
@@ -1360,6 +1364,7 @@ function avisarEsperaAntes(chave, quantos, hora) {
         `Na lista de espera pediste ${pediste}.`,
         `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço.` +
           (metodos ? ` Pagas por ${metodos}.` : ''),
+        ...notaNatal_(),
         `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email, com o botão para escolheres o teu, ou podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
     enviados++;
@@ -1403,6 +1408,7 @@ function avisarEspera(chave) {
         `Na lista de espera pediste ${pediste}.`,
         `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço. ` +
           (metodos ? `Pagas por ${metodos}, e chega` : 'Chega') + ' a tua casa em até 5 dias úteis.',
+        ...notaNatal_(),
         'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
