@@ -183,7 +183,7 @@ function doGet(e) {
     try { const r = tratarSessao_(String(p.confirmar)); return json_({ ok: true, pago: r.pago, numero: r.numero || null }); }
     catch (err) { return json_({ ok: false, erro: String(err.message || err) }); }
   }
-  return json_({ ok: true, restam: lerStock_(), prevenda: prevenda_(), loja: lojaEstado_(), opinioes: opinioesPublicas_() });
+  return json_({ ok: true, restam: lerStock_(), prevenda: prevenda_(), loja: lojaEstado_(p.l), opinioes: opinioesPublicas_() });
 }
 
 // A chave do painel vive nas propriedades do script; cria-se na primeira vez que é pedida
@@ -600,7 +600,29 @@ function doPost(e) {
 // Ao carregar em Comprar, a peça fica reservada durante os 30 minutos da página de pagamento; se não pagar, volta à loja.
 // Quando a pré-venda está fechada, ou a cor esgotou, fica-se na lista de espera dessa cor.
 // A chave da Stripe vive nas propriedades do script (STRIPE_SK), e põe-se pelo painel, nunca no código.
-const PRECO_TERCO = 20;
+const PRECO_TERCO = 25;
+// A fornada de 19-12-2026 (Rita e Bernardo): 25 € com o guia «Vamos Conhecer Jesus» oferecido (vale 7,99 €), no máximo
+// 2 terços por compra, e só para quem está na lista de espera. Cada pessoa da lista recebe no email das 21h um link só
+// seu (?l=<assinatura do email>); sem ele, o site mostra a fornada fechada, com quantos restam, e a lista para a próxima.
+// Para abrir a loja a toda a gente, SO_LISTA passa a false. O guia segue anexado ao email de confirmação do pagamento.
+const MAX_POR_COMPRA = 2;
+const SO_LISTA = true;
+const GUIA_OFERTA_ID = '1ZNLucucQjQjToDgxjADEn6-Wvod_SHMu';   // o PDF do guia na Drive da Rita (guia-ebook.pdf)
+const acessoLista_ = email => assinatura_('fornada:' + String(email).trim().toLowerCase());
+// Quem tem o link: devolve o email da lista de espera a que a assinatura pertence, ou '' se não for de ninguém da lista
+function membroLista_(t) {
+  t = String(t || '').trim();
+  if (!/^[0-9a-f]{24}$/.test(t)) return '';
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  if (n < 1) return '';
+  const emails = [...new Set(f.getRange(2, ESPERA.email, n, 1).getValues().map(r => String(r[0]).trim().toLowerCase()).filter(Boolean))];
+  return emails.find(em => acessoLista_(em) === t) || '';
+}
+function guiaOferta_() {
+  try { return DriveApp.getFileById(GUIA_OFERTA_ID).getBlob().setName('Vamos Conhecer Jesus - Sete Rosas.pdf'); }
+  catch (e) { console.error('Guia: ' + e); return null; }
+}
 const RESERVA_MIN = 30;
 // Paga-se por MB WAY (na Stripe da Azimute, que o TOP Club ignora pela marca sete_rosas desde 13-12-2026) ou por transferência
 // bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 1 hora para transferir e mandar
@@ -683,7 +705,7 @@ function lerPecas_() {
 // Uma peça está livre se está disponível, ou se a reserva já passou do prazo sem pagamento a decorrer
 const livre_ = (p, agora) => p.estado === 'Disponível' || (p.estado === 'Reservado' && p.ate && p.ate < agora);
 
-function lojaEstado_() {
+function lojaEstado_(acesso) {
   const props = PropertiesService.getScriptProperties();
   const agora = Date.now();
   const pecas = lerPecas_();
@@ -699,6 +721,9 @@ function lojaEstado_() {
     metodo: METODO,
     metodos: METODOS.filter(m => m !== 'mbway' || !!props.getProperty('STRIPE_SK')),
     preco: PRECO_TERCO,
+    maximo: MAX_POR_COMPRA,
+    soLista: SO_LISTA,
+    acesso: SO_LISTA ? !!membroLista_(acesso) : true,
     restam,
     limite: Math.max(livres.length, ciclo.length),
     pecas: livres.map(p => ({ id: p.id, cor: p.cor, foto: fotoUrl_(p.foto) }))
@@ -727,11 +752,13 @@ function stripe_(metodo, caminho, dados) {
 
 // Comprar: reserva as peças escolhidas e abre a página de pagamento da Stripe, só com MB WAY
 function checkout_(corpo) {
-  const ids = (corpo.pecas || []).map(Number).filter(Boolean).slice(0, 6);
+  const ids = (corpo.pecas || []).map(Number).filter(Boolean);
   const volta = /^https:\/\/(www\.)?seterosas\.pt\/?$|^http:\/\/localhost:\d+\/?$/.test(String(corpo.volta || '')) ? String(corpo.volta) : LOJA_URL + '/';
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('LOJA_ABERTA') !== 'sim') return json_({ ok: false, erro: 'fechada', loja: lojaEstado_() });
+  if (props.getProperty('LOJA_ABERTA') !== 'sim') return json_({ ok: false, erro: 'fechada', loja: lojaEstado_(corpo.acesso) });
+  if (SO_LISTA && !membroLista_(corpo.acesso)) return json_({ ok: false, erro: 'lista', loja: lojaEstado_(corpo.acesso) });
   if (!ids.length) return json_({ ok: false, erro: 'dados' });
+  if (ids.length > MAX_POR_COMPRA) return json_({ ok: false, erro: 'maximo' });
   // Os dados de envio pedem-se no site antes do pagamento (13-12-2026), para o código postal ser obrigatório e ter o formato 0000-000.
   // Sem eles (uma página antiga ainda aberta), é a Stripe que pede a morada, como antes.
   let cli = null;
@@ -750,7 +777,7 @@ function checkout_(corpo) {
     const agora = Date.now();
     const pecas = lerPecas_();
     const escolhidas = ids.map(id => pecas.find(p => p.id === id));
-    if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_() });
+    if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_(corpo.acesso) });
     // Sem escolha (uma página antiga, que só falava de transferência), vai por transferência
     const escolha = METODOS.includes(corpo.metodo) ? corpo.metodo : METODOS.includes('transferencia') ? 'transferencia' : 'mbway';
     if (escolha === 'transferencia') {
@@ -765,7 +792,7 @@ function checkout_(corpo) {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
       line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-        product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
+        product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
@@ -945,7 +972,7 @@ function linkMbway_(numero, ateHHMM) {
   const s = stripe_('post', 'checkout/sessions', {
     customer_email: email, mode: 'payment', locale: 'pt', payment_method_types: ['mb_way'],
     line_items: minhas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-      product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos.', images: [fotoUrl_(p.foto)] } } })),
+      product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email.', images: [fotoUrl_(p.foto)] } } })),
     custom_text: { submit: { message: `Depois de pagares, aprova o pagamento na app MB WAY. Este link é válido até hoje às ${ateHHMM}.` } },
     expires_at: expira,
     success_url: LOJA_URL + '/?pago={CHECKOUT_SESSION_ID}',
@@ -1040,16 +1067,18 @@ function encomendaPaga_(s, minhas, f) {
 
 function confirmarPaga_(p, numero, texto, total) {
   if (!p.email) return;
-  const anexo = pagela_();
+  const anexo = pagela_(), guia = guiaOferta_();
   MailApp.sendEmail({
-    to: p.email, name: 'Sete Rosas', attachments: anexo ? [anexo] : [],
+    to: p.email, name: 'Sete Rosas', attachments: [anexo, guia].filter(Boolean),
     subject: `Sete Rosas: a tua encomenda n.º ${numero} está paga`,
     htmlBody: emailHtml_([
       `Olá ${escapar_(primeiroNome_(p.nome))},`,
       `Recebemos o teu pagamento. Obrigada!`,
       escapar_(texto).replace(/\n/g, '<br>'),
       `<b>Total: ${eur_(total)}</b>, com portes incluídos.`,
-      'O teu terço já está feito. Enviamos por CTT, e chega a tua casa em até 5 dias úteis. Avisamos-te quando seguir.',
+      'O teu terço já está feito. Enviamos por CTT em até 5 dias úteis, e avisamos-te quando seguir.',
+      ...notaNatal_(),
+      ...(guia ? ['E aqui vai a oferta desta fornada: em anexo segue o guia <b>Vamos Conhecer Jesus</b>, em PDF, para conheceres Jesus com os teus filhos.'] : []),
       anexo ? 'Com o terço segue a pagela com os mistérios e como se reza. Em anexo vão as orações do terço em PDF, em português e em latim.'
         : `Com o terço segue a pagela com os mistérios e como se reza. As orações do terço, em português e em latim, estão <a href="${PAGELA_URL}" style="color:#9a7843">neste PDF</a>.`,
       'Se tiveres alguma dúvida, basta responderes a este email.'
@@ -1343,8 +1372,9 @@ function avisarEsperaAntes(chave, quantos, hora) {
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
   if (n < 1) return 0;
   const porEmail = {};
+  // Vai a toda a lista, também a quem foi avisado numa fornada anterior: a fornada de 19-12-2026 é só para a lista
   f.getRange(2, 1, n, 7).getValues().forEach(r => {
-    if (!r[1] || r[4]) return;
+    if (!r[1]) return;
     const em = String(r[3]).trim().toLowerCase();
     if (!porEmail[em]) porEmail[em] = { nome: '', itens: [] };
     if (r[2] && !porEmail[em].nome) porEmail[em].nome = String(r[2]);
@@ -1360,9 +1390,11 @@ function avisarEsperaAntes(chave, quantos, hora) {
     MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, com apenas ${quantos} terços.`,
+        `Esta fornada é só para a lista de espera: às ${hora} recebes um email com um link só teu, e quem não está na lista vê a loja fechada.`,
+        'E traz uma oferta: com o teu terço, oferecemos-te o guia <b>Vamos Conhecer Jesus</b> (7,99 €), em PDF. Limitado a 2 terços por compra.',
         'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
-        `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email com o botão para escolheres o teu. Também podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
+        `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, às ${hora}, fica atenta ao teu email.`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
     enviados++;
   });
@@ -1378,8 +1410,11 @@ function avisarEspera(chave) {
   // Uma pessoa pode estar à espera de várias cores (uma linha por cor): recebe um só email, com tudo o que pediu
   const linhas = f.getRange(2, 1, n, 7).getValues();
   const porEmail = {};
+  // Salta só quem já foi avisado hoje (um segundo toque no botão não repete o email). Quem foi avisado numa fornada
+  // anterior volta a receber: desde 19-12-2026 a fornada é só para a lista, e o link do email é a única forma de comprar.
+  const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd');
   linhas.forEach((r, i) => {
-    if (!r[1] || r[4]) return;
+    if (!r[1] || (r[4] instanceof Date && Utilities.formatDate(r[4], 'Europe/Lisbon', 'yyyy-MM-dd') === hoje)) return;
     const em = String(r[3]).trim().toLowerCase();
     if (!porEmail[em]) porEmail[em] = { nome: '', itens: [], linhas: [] };
     if (r[2] && !porEmail[em].nome) porEmail[em].nome = String(r[2]);
@@ -1401,10 +1436,12 @@ function avisarEspera(chave) {
       subject: quantos ? `Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
+        'Esta fornada é só para a lista de espera. Quem não está na lista vê a loja fechada: o botão aqui em baixo é só teu, por isso não o partilhes.',
+        'E traz uma oferta: com o teu terço, oferecemos-te o guia <b>Vamos Conhecer Jesus</b> (7,99 €), em PDF. Limitado a 2 terços por compra.',
         'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
         'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
-        `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
+        `<a href="${LOJA_URL}/?l=${acessoLista_(em)}#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
     p.linhas.forEach(l => f.getRange(l, ESPERA.avisado).setValue(new Date()));
     enviados++;
