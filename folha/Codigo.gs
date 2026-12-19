@@ -1426,6 +1426,46 @@ function avisarEsperaAntes(chave, quantos, hora) {
   return enviados;
 }
 
+// O aviso dez minutos antes da abertura (Rita, 19-12-2026): vai a toda a lista, com as opiniões de quem já recebeu o terço,
+// a escolha de preço e a oferta. Corre uma vez, pelo gatilho das 21h50 (AVISO_DEZ guarda que já saiu).
+const AVISO_DEZ_AS = '2026-12-19 21:50';
+function avisarDezMinutos() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('AVISO_DEZ') === AVISO_DEZ_AS) return;
+  props.setProperty('AVISO_DEZ', AVISO_DEZ_AS);
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  if (n < 1) return;
+  const nomes = {};
+  f.getRange(2, 1, n, 4).getValues().forEach(r => {
+    if (!r[1]) return;
+    const em = String(r[3]).trim().toLowerCase();
+    if (em && !nomes[em]) nomes[em] = String(r[2] || '');
+  });
+  const quantos = lojaEstado_().pecas.length || 30;
+  const ops = opinioesPublicas_().slice(0, 3).map(o =>
+    `<span style="display:block;background:#fdf9f3;border-left:3px solid #b56f7f;padding:10px 14px;margin:0;font-style:italic">«${escapar_(o.texto.replace(/\s+/g, ' ').trim())}»<br><span style="font-style:normal;font-size:13px;color:#85786b">${'✿'.repeat(o.rosas)} ${escapar_(o.nome)}</span></span>`);
+  let enviados = 0;
+  Object.keys(nomes).forEach(em => {
+    const nome = primeiroNome_(nomes[em]);
+    try {
+      MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: 'Lista de Espera Sete Rosas: daqui a 10 minutos abrimos a venda privada',
+        htmlBody: emailHtml_([nome ? `Boa noite ${escapar_(nome)},` : 'Boa noite,',
+          `Daqui a 10 minutos, às 22h, abrimos a venda privada da lista de espera, com ${quantos} terços. Às 22h recebes um email com um link só teu.`,
+          'Antes disso, deixamos-te o que nos escreveram as famílias que já receberam o seu terço:',
+          ...ops,
+          ...(semGuiaAinda_() ? ['Quando te inscreveste, o terço custava 20 €. Por isso, só hoje, podes escolher: o terço a <b>20 €</b>, pela última vez a este preço, ou a <b>25 €</b> com o ebook <b>Vamos Conhecer Jesus</b> de oferta.'] : []),
+          'O ebook é de 7,99 € e foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: 66 páginas ilustradas, em PDF, para ler em família.',
+          'Limitado a 2 terços por compra. Enviamos o terço em até 5 dias úteis.',
+          ...notaNatal_(),
+          'São poucos e fazemo-los à mão, um a um. Às 22h, fica atenta ao teu email.',
+          '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
+      enviados++;
+    } catch (e) { console.error('Aviso das 21h50 a ' + em + ': ' + e); }
+  });
+  MailApp.sendEmail(PAINEL_EMAILS[0], 'Sete Rosas: o aviso das 21h50 saiu', `Saiu para ${enviados} pessoas da lista de espera.`);
+}
+
 // Avisa a lista de espera de que a pré-venda abriu. Só corre quando a Rita carrega no botão do painel.
 function avisarEspera(chave) {
   confirmar_(chave);
@@ -1458,17 +1498,11 @@ function avisarEspera(chave) {
     const t = p.itens.map(x => `${x.q} ${x.q === 1 ? 'terço' : 'terços'} ${x.cor === SEM_COR ? 'de qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
     MailApp.sendEmail({ to: em, name: 'Sete Rosas',
-      subject: quantos ? `Lista de Espera Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Lista de Espera Sete Rosas: saiu uma fornada nova',
+      subject: quantos ? `Lista de Espera Sete Rosas: acabámos de abrir, com ${quantos} terços` : 'Lista de Espera Sete Rosas: acabámos de abrir',
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
-        `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
-        'Esta fornada é só para a lista de espera. Quem não está na lista vê a loja fechada: o botão aqui em baixo é só teu, por isso não o partilhes.',
-        ...(semGuiaAinda_() ? ['Quando te inscreveste, o terço custava 20 €. Por isso, só hoje, podes escolher: o terço a <b>20 €</b>, pela última vez a este preço, ou a <b>25 €</b> com o guia <b>Vamos Conhecer Jesus</b> oferecido.']
-          : ['Cada terço custa <b>25 €</b> e leva de oferta o guia <b>Vamos Conhecer Jesus</b>.']),
-        'O guia é um ebook de 7,99 €, escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: são 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. Segue por email com a confirmação.',
-        'Limitado a 2 terços por compra.',
-        'Enviamos o terço em até 5 dias úteis.',
-        ...notaNatal_(),
-        'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
+        // O das 22h é simples: o que conta (preço, oferta, opiniões) foi no aviso das 21h50 (Rita, 19-12-2026)
+        `Acabámos de abrir a venda privada da lista de espera${quantos ? `, com ${quantos} terços` : ''}.`,
+        'O botão aqui em baixo é só teu, por isso não o partilhes.',
         `<a href="${LOJA_URL}/?l=${acessoLista_(em)}#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
     p.linhas.forEach(l => f.getRange(l, ESPERA.avisado).setValue(new Date()));
