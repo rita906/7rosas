@@ -613,6 +613,9 @@ const acessoLista_ = email => assinatura_('fornada:' + String(email).trim().toLo
 function membroLista_(t) {
   t = String(t || '').trim();
   if (!/^[0-9a-f]{24}$/.test(t)) return '';
+  // A Rita tem sempre o seu link, para experimentar a loja como a lista a vê, esteja ou não inscrita
+  const dona = PAINEL_EMAILS.find(em => acessoLista_(em) === t);
+  if (dona) return dona;
   const f = folhaEspera_();
   const n = primeiraVazia_(f, ESPERA.cor) - 2;
   if (n < 1) return '';
