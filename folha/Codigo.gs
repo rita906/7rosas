@@ -1329,7 +1329,7 @@ function tirarPeca(chave, id) {
 
 // A nota dos envios no Natal (Rita, 19-12-2026): aparece nos emails da fornada até 31-12-2026 e depois sai sozinha
 const notaNatal_ = () => Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd') <= '2026-12-31'
-  ? ['<i>Nota: entre 24 e 31 de dezembro, os envios podem sofrer atrasos por motivos alheios a nós.</i>'] : [];
+  ? ['<i>Nota: as entregas entre 24 e 31 de dezembro podem estar sujeitas a atrasos por motivos que nos são alheios.</i>'] : [];
 
 // O aviso antes da fornada (Rita, 19-12-2026): «hoje às 21h sai uma fornada de 25 terços». Vai a toda a lista de espera e não
 // marca ninguém como avisado, para que à hora marcada todos recebam também o email de que a fornada saiu (avisarEspera).
@@ -1360,6 +1360,7 @@ function avisarEsperaAntes(chave, quantos, hora) {
     MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, com apenas ${quantos} terços.`,
+        'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
         `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email com o botão para escolheres o teu. Também podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
         '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
@@ -1400,6 +1401,7 @@ function avisarEspera(chave) {
       subject: quantos ? `Sete Rosas: saiu uma fornada nova, com apenas ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
+        'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
         'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
         `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
