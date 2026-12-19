@@ -1117,6 +1117,7 @@ function vigiarReservas() {
   try { lancarFornada_(); } catch (err) { console.error(err); }
   try { procurarComprovativos_(); } catch (err) { console.error(err); }
   try { registosCtt_(); } catch (err) { console.error(err); }
+  try { avisarEsgotou_(); } catch (err) { console.error(err); }
   const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
   const sessoes = [...new Set(reservadas.filter(p => !p.sessao.startsWith('TRF-')).map(p => p.sessao))];
   const caducadas = [...new Set(reservadas.filter(p => p.sessao.startsWith('TRF-') && p.ate && p.ate < agora).map(p => Number(p.sessao.slice(4))))];
@@ -1424,6 +1425,51 @@ function avisarEsperaAntes(chave, quantos, hora) {
     enviados++;
   });
   return enviados;
+}
+
+// Quando a fornada esgota (todos os terços pagos, nenhum livre nem reservado), a lista de espera recebe um email a dizer que
+// esgotou e que, se conseguirmos, amanhã às 21h há outra fornada (Rita, 19-12-2026). Quem comprou nesta fornada não o recebe.
+// Corre na vigia de 5 em 5 minutos, uma vez por abertura (ESGOTOU guarda a abertura a que já respondeu).
+function avisarEsgotou_() {
+  const props = PropertiesService.getScriptProperties();
+  const abertaEm = String(props.getProperty('LOJA_ABERTA_EM') || '');
+  if (props.getProperty('LOJA_ABERTA') !== 'sim' || !abertaEm || props.getProperty('ESGOTOU') === abertaEm) return;
+  const agora = Date.now();
+  const pecas = lerPecas_().filter(p => p.foto);
+  if (pecas.some(p => livre_(p, agora) || p.estado === 'Reservado')) return;
+  if (!pecas.some(p => p.estado === 'Vendido' && p.encomenda && abertaEm <= String(p.encomenda.split('|')[1] || ''))) return;
+  props.setProperty('ESGOTOU', abertaEm);
+  // Quem comprou desde a abertura
+  const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
+  const ne = primeiraVazia_(enc, 1) - 2;
+  const numeros = new Set(pecas.filter(p => p.estado === 'Vendido' && p.encomenda && abertaEm <= String(p.encomenda.split('|')[1] || ''))
+    .map(p => String(p.encomenda.split('|')[0])));
+  const compraram = new Set(ne > 0 ? enc.getRange(2, 1, ne, C.email).getValues().filter(r => numeros.has(String(r[0])))
+    .map(r => String(r[C.email - 1]).trim().toLowerCase()) : []);
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  const nomes = {};
+  if (n > 0) f.getRange(2, 1, n, 4).getValues().forEach(r => {
+    const em = String(r[3]).trim().toLowerCase();
+    if (r[1] && em && !compraram.has(em) && !(em in nomes)) nomes[em] = String(r[2] || '');
+  });
+  const h = Number(Utilities.formatDate(new Date(), 'Europe/Lisbon', 'H'));
+  const ola = h >= 20 || h < 6 ? 'Boa noite' : h >= 13 ? 'Boa tarde' : 'Bom dia';
+  let enviados = 0;
+  Object.keys(nomes).forEach(em => {
+    const nome = primeiroNome_(nomes[em]);
+    try {
+      MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: 'Lista de Espera Sete Rosas: a fornada esgotou',
+        htmlBody: emailHtml_([nome ? `${ola} ${escapar_(nome)},` : `${ola},`,
+          'A fornada desta noite esgotou: os terços saíram todos.',
+          'Se não conseguiste o teu, continuas na lista de espera e não precisas de fazer nada.',
+          'Se conseguirmos, amanhã fazemos mais terços e abrimos uma fornada nova às <b>21h</b>, também só para a lista de espera. Avisamos-te por email.',
+          'Obrigada por esperares por nós. Fazemo-los à mão, um a um, e queremos que o teu também chegue.',
+          '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a este email.</span>']) });
+      enviados++;
+    } catch (e) { console.error('Aviso de esgotou a ' + em + ': ' + e); }
+  });
+  MailApp.sendEmail(PAINEL_EMAILS[0], 'Sete Rosas: a fornada esgotou', `A fornada esgotou e o aviso saiu para ${enviados} pessoas da lista de espera (quem comprou não o recebeu: ${compraram.size}).`);
 }
 
 // O aviso dez minutos antes da abertura (Rita, 19-12-2026): vai a toda a lista, com as opiniões de quem já recebeu o terço,
