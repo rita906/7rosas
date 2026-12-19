@@ -625,11 +625,11 @@ function guiaOferta_() {
 }
 const RESERVA_MIN = 30;
 // Paga-se por MB WAY (na Stripe da Azimute, que o TOP Club ignora pela marca sete_rosas desde 13-12-2026) ou por transferência
-// bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 1 hora para transferir e mandar
+// bancária, à escolha de quem compra (Rita, 13-12-2026). Na transferência o terço fica reservado 30 minutos para transferir e mandar
 // o comprovativo (eram 24 horas até 16-12-2026, Rita), e a Rita confirma no painel, no botão «O dinheiro chegou». Para tirar um dos dois, tira-se daqui.
 const METODOS = ['mbway', 'transferencia'];
 const METODO = METODOS.length === 1 ? METODOS[0] : 'ambos';
-const RESERVA_TRF_H = 1;
+const RESERVA_TRF_MIN = 30;   // 30 minutos desde 19-12-2026 (Rita); depois o terço volta à loja sozinho
 const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
 const TITULAR = 'Azimute Total, Lda.';
 const trf_ = n => 'TRF-' + n;
@@ -820,12 +820,12 @@ function checkout_(corpo) {
   } finally { lock.releaseLock(); }
 }
 
-// A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 1 hora
+// A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 30 minutos
 function reservarTransferencia_(escolhidas, cli, agora) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
-  const ate = new Date(agora + RESERVA_TRF_H * 3600000);
+  const ate = new Date(agora + RESERVA_TRF_MIN * 60000);
   const ateTxt = Utilities.formatDate(ate, 'Europe/Lisbon', "dd-MM 'às' HH:mm");
   const total = escolhidas.length * PRECO_TERCO;
   const texto = textoPorCor_(escolhidas);
@@ -844,11 +844,11 @@ function reservarTransferencia_(escolhidas, cli, agora) {
       htmlBody: emailHtml_([
         `Olá ${escapar_(primeiroNome_(cli.nome))},`,
         `Obrigada pela tua compra! O número da tua encomenda é o <b>${numero}</b>.`,
-        `${escolhidas.length > 1 ? 'Os teus terços ficam reservados' : 'O teu terço fica reservado'} durante 1 hora. Tens até <b>${ateTxt}</b> para transferir <b>${eur_(total)}</b> e nos enviares o comprovativo:`,
+        `${escolhidas.length > 1 ? 'Os teus terços ficam reservados' : 'O teu terço fica reservado'} durante 30 minutos. Tens até <b>${ateTxt}</b> para transferir <b>${eur_(total)}</b> e nos enviares o comprovativo:`,
         `IBAN: <b>${IBAN}</b><br>Titular: ${TITULAR}<br>Descritivo: <b>${ref}</b>`,
         escapar_(texto).replace(/\n/g, '<br>'),
         `Para enviares o comprovativo, <b>responde a este email</b>. O assunto já leva o número da encomenda (n.º ${numero}), e é por ele que sabemos que a transferência é tua, mesmo que a conta esteja noutro nome. Assim que o dinheiro chegar, mandamos-te a confirmação e o terço segue por CTT, em até 5 dias úteis.`,
-        `Se a transferência não chegar até ${ateTxt}, a reserva pode ser cancelada.`
+        `Se o comprovativo não chegar até ${ateTxt}, a encomenda é cancelada e o terço volta à loja.`
       ]) });
   } catch (err) { console.error(err); }
   return { ok: true, transferencia: { numero, total, pecas: escolhidas.length, iban: IBAN, titular: TITULAR, ref, ate: ateTxt } };
@@ -898,28 +898,28 @@ function procurarComprovativos_() {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: chegou o comprovativo da encomenda n.º ${numero}`,
       `${r[2]} mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)}.\n\n` +
       `Vê no banco se o dinheiro entrou e carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
-      `Até lá o terço continua guardado, já sem o prazo de 1 hora.\n\nO email: ${fios[0].getPermalink()}`);
+      `Até lá o terço continua guardado, já sem o prazo de 30 minutos.\n\nO email: ${fios[0].getPermalink()}`);
   });
 }
 
-// Passou a hora sem dinheiro nem comprovativo. Não se cancela sozinho (Rita, 13-12-2026: «o cancelamento tem que ter o
-// meu check»): o terço continua guardado, a encomenda fica marcada e a Rita recebe um email. Quem cancela é ela, no painel.
+// Passaram os 30 minutos sem comprovativo: desde 19-12-2026 (Rita) a encomenda cancela-se sozinha, o terço volta à loja,
+// quem comprou recebe o email do cancelamento e a Rita um aviso. Até aí (13-12-2026) só se cancelava com o check dela.
+// Quem mandou o comprovativo a tempo não cai aqui: procurarComprovativos_ corre antes e alarga a reserva.
 function transferenciaPrazo_(numero) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const enc = ss.getSheetByName('Encomendas');
-  const linha = numero + 1;
-  const r = enc.getRange(linha, 1, 1, C.token).getValues()[0];
+  const enc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Encomendas');
+  const r = enc.getRange(numero + 1, 1, 1, C.token).getValues()[0];
+  if (r[0] === numero && r[C.pago - 1] !== true && String(r[C.nota - 1]).startsWith('Transferência: à espera')) {
+    transferenciaCaducou_(numero, 'Cancelada sozinha: passaram 30 minutos sem a transferência');
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} foi cancelada (30 minutos sem transferência)`,
+      `${r[2]} (${r[C.email - 1]}) não mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)} em 30 minutos. ` +
+      `A encomenda foi cancelada, o terço voltou à loja e a pessoa recebeu um email a avisar.\n\n` +
+      `Se o dinheiro aparecer no banco, fala com ela: o terço pode já ter sido comprado por outra pessoa.`);
+    return;
+  }
+  // Outro estado (uma nota mudada à mão): guarda o terço, como antes, e não cancela
   const f = folhaPecas_();
-  const minhas = lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado');
   const ate = new Date(Date.now() + ESPERA_COMPROVATIVO_DIAS * 86400000);
-  minhas.forEach(p => f.getRange(p.linha, PECAS.ate).setValue(ate));
-  if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência: à espera')) return;
-  enc.getRange(linha, C.nota).setValue('Transferência: passou 1 hora sem comprovativo. Confirma no banco e cancela no painel, se for caso disso');
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: a encomenda n.º ${numero} passou a hora do prazo`,
-    `${r[2]} (${r[C.email - 1]}) não mandou o comprovativo da transferência de ${eur_(Number(r[10]) || 0)} dentro de 1 hora.\n\n` +
-    `Vê no banco se o dinheiro entrou. Se entrou, carrega em «O dinheiro chegou» na encomenda n.º ${numero}, no painel. ` +
-    `Se não entrou, carrega em «Cancelar a encomenda»: o terço volta à loja e a pessoa recebe um email a avisar.\n\n` +
-    `Até decidires, o terço continua guardado.`);
+  lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado').forEach(p => f.getRange(p.linha, PECAS.ate).setValue(ate));
 }
 
 // «Cancelar a encomenda», no painel: as peças voltam à loja, a encomenda fica cancelada e quem comprou é avisado
@@ -937,7 +937,7 @@ function cancelarEncomenda(chave, linha) {
   enc.getRange(linha, C.nota).setValue('Cancelada pela Rita' + (r[C.nota - 1] ? ' (' + r[C.nota - 1] + ')' : ''));
 }
 
-function transferenciaCaducou_(numero) {
+function transferenciaCaducou_(numero, motivo) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
   const linha = numero + 1;
@@ -946,7 +946,7 @@ function transferenciaCaducou_(numero) {
   lerPecas_().filter(p => p.sessao === trf_(numero) && p.estado === 'Reservado')
     .forEach(p => f.getRange(p.linha, PECAS.estado, 1, 3).setValues([['Disponível', '', '']]));
   if (r[0] !== numero || r[C.pago - 1] === true || !String(r[C.nota - 1]).startsWith('Transferência')) return;
-  enc.getRange(linha, C.nota).setValue('Cancelada pela Rita: a transferência não chegou');
+  enc.getRange(linha, C.nota).setValue(motivo || 'Cancelada pela Rita: a transferência não chegou');
   const email = String(r[C.email - 1] || '');
   if (email) try {
     MailApp.sendEmail({ to: email, name: 'Sete Rosas', subject: `Sete Rosas: a encomenda n.º ${numero} foi cancelada`,
