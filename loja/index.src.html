@@ -535,6 +535,16 @@ const PRECO=25, MAX=2;
 // a pessoa poder voltar mais tarde ou depois do pagamento. Sem código válido, a fornada aparece fechada.
 const ACESSO=(()=>{const q=new URLSearchParams(location.search).get("l");try{if(q)localStorage.setItem("sr_acesso",q);return q||localStorage.getItem("sr_acesso")||""}catch(e){return q||""}})();
 const API_LOJA=()=>API+(ACESSO?"?l="+encodeURIComponent(ACESSO):"");
+const doisD=n=>String(n).padStart(2,"0");
+function quandoAbre(ms){const d=new Date(ms),h=new Date();const hoje=d.toDateString()===h.toDateString(),am=new Date(h.getTime()+864e5).toDateString()===d.toDateString();
+  return (hoje?"hoje":am?"amanhã":"a "+d.getDate()+"/"+(d.getMonth()+1))+" às "+doisD(d.getHours())+"h"+doisD(d.getMinutes())}
+let relogio=null;
+function contador(){
+  const passo=()=>{const f=loja.abreEm-Date.now();
+    if(f<=0){clearInterval(relogio);relogio=null;$("resta").textContent="A abrir…";setTimeout(()=>fetch(API_LOJA()).then(r=>r.json()).then(k=>{if(k.ok&&k.loja){receber(k.loja);atualizar()}}).catch(()=>{}),4000);return}
+    const s=Math.floor(f/1000);$("resta").textContent="Faltam "+(s>=3600?Math.floor(s/3600)+"h ":"")+doisD(Math.floor(s%3600/60))+"m "+doisD(s%60)+"s";};
+  passo();if(!relogio)relogio=setInterval(passo,1000);
+}
 function receber(l){loja=l;if(loja.aberta&&loja.soLista&&!loja.acesso){loja.aberta=false;loja.bloqueada=true}}
 const PEROLA="#fbf6ec", ARCO=["#f2b8c6","#f7cfa8","#f3df98","#bcd9b0","#b6cfee","#cfc0ea"];
 // As quatro cores, com o nome que têm na folha
@@ -647,6 +657,17 @@ function atualizar(){
     $("t-comprar").textContent="Esta fornada é só para a lista de espera";
     $("resta").textContent=(t?(t===1?"Só resta 1 terço":"Restam "+t+" terços")+(lim?" de "+lim:"")+". ":"Esgotou. ")+"Quem está na lista recebeu por email o link para comprar. Põe-te na lista aqui em baixo e és das primeiras a saber da próxima fornada.";
     $("barra").parentElement.hidden=!lim;$("barra").style.width=(lim?t/lim*100:0)+"%";
+  }else if(!loja.aberta&&loja.abreEm>Date.now()){
+    // Contador até à abertura agendada (Rita, 19-12-2026): ao chegar a zero, a página vai buscar o estado novo
+    $("t-comprar").textContent="A fornada abre "+quandoAbre(loja.abreEm);
+    contador();
+    $("barra").parentElement.hidden=true;
+  }else if(!loja.aberta&&loja.abreEm){
+    // Já passou a hora, mas a loja ainda não abriu (o servidor abre-a nos minutos seguintes): a página pergunta de 20 em 20 segundos
+    $("t-comprar").textContent="A fornada está a abrir";
+    $("resta").textContent="Daqui a nada. Esta página atualiza-se sozinha.";
+    $("barra").parentElement.hidden=true;
+    if(!relogio)relogio=setTimeout(()=>{relogio=null;fetch(API_LOJA()).then(r=>r.json()).then(k=>{if(k.ok&&k.loja){receber(k.loja);atualizar()}}).catch(()=>{atualizar()})},20000);
   }else if(!loja.aberta){
     $("t-comprar").textContent="A próxima fornada sai em breve";
     $("resta").textContent=(loja.proxima?"Sai "+loja.proxima+". ":"")+(t?"Estes são os terços desta fornada. Toca na cor que queres e avisamos-te primeiro.":"Escolhe a cor que queres e avisamos-te primeiro.");
@@ -671,7 +692,7 @@ function atualizar(){
   const espera=!loja.aberta||t===0||CORES.some(c=>!daCor(c.id));
   $("espera").hidden=!espera;
   $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+nome(filtro)+" esgotou":"Lista de espera";
-  $("fundoResta").textContent=loja.bloqueada?"🔒 Só para a lista":!loja.aberta?(t?"Fornada em breve":"Fornada esgotada"):t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
+  $("fundoResta").textContent=loja.bloqueada?"🔒 Só para a lista":!loja.aberta&&loja.abreEm>Date.now()?"Abre "+quandoAbre(loja.abreEm):!loja.aberta?(t?"Fornada em breve":"Fornada esgotada"):t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
   $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*PRECO):"Escolher o meu";
   $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):"25 € · guia oferecido";
 }
