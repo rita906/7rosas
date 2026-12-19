@@ -71,6 +71,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .topo .sub{font-size:18px;color:var(--muted);max-width:28em;text-wrap:pretty}
 .selos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;font-size:14px;color:var(--ink)}
 .selos span::before{content:"✓ ";color:var(--green);font-weight:700}
+.topo-cta{text-decoration:none;display:flex;justify-content:center;width:min(100%,340px);box-sizing:border-box;margin:4px auto 0}
+/* Primeira dobra no telemóvel (Rita, 19-12-2026): a fotografia encolhe para caberem o título, os selos e o botão */
+@media(max-width:700px){
+  .topo{gap:10px}
+  .topo .foto{width:auto;height:36vh;max-width:100%}
+  .topo h1{font-size:30px;line-height:1.1;margin:0}
+  .topo .sub{font-size:15.5px;line-height:1.45;margin:0}
+  .selos{font-size:13px;gap:4px 12px}
+}
 
 /* a loja */
 #comprar{margin-top:-40px}
@@ -305,6 +314,7 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     <h1>Terços feitos à mão por sete irmãs</h1>
     <p class="sub">Arrastas uma conta em cada Ave-Maria, e ela fica fixa: nunca perdes a conta. Contas coloridas, cordel forte, e cada terço é único.</p>
     <div class="selos"><span>Portes incluídos</span><span>Enviamos em até 5 dias úteis</span><span>MB WAY ou transferência</span></div>
+    <a class="btn cheio topo-cta" href="#comprar">Ver os terços desta fornada</a>
   </header>
 
   <section class="opinioes-topo" id="opinioes" hidden aria-labelledby="t-op">
