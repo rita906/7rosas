@@ -129,6 +129,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .oferta{background:var(--blush);border-radius:14px;padding:12px 14px;text-align:center;font-size:15px;margin:0}
 .oferta b{color:var(--rose)}
 .oferta p{margin:0 0 6px}.oferta p:last-child{margin:0}
+.mais{margin:2px 0 6px;text-align:center}
+.mais summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:14px;list-style:none;display:inline-block;padding:4px 0}
+.mais summary::-webkit-details-marker{display:none}
+.mais summary::after{content:" ▾"}.mais[open] summary::after{content:" ▴"}
+.mais p{margin-top:6px}
 .oferta-guia{font-size:13.5px;color:var(--muted)}.oferta-guia a{color:var(--gold)}
 .opcoes{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr;gap:10px}
 .opcoes legend{font-family:inherit;font-weight:700;font-size:17px;margin:0 0 10px;padding:0;color:var(--ink)}
@@ -319,11 +324,12 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
     </div>
     <div class="oferta" id="oferta">
       <p><b>25 € cada, com portes incluídos</b>, e com o ebook «Vamos Conhecer Jesus», de 7,99 €, de oferta.</p>
-      <p class="oferta-guia">O guia foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. <a href="#ebook">Ver o guia</a></p>
+      <details class="mais"><summary>O que é o ebook?</summary><p class="oferta-guia">Foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. <a href="#ebook">Ver o guia</a></p></details>
       <p id="avisoVinte" hidden><b>Só hoje, para a lista de espera:</b> também podes levar só o terço, a 20 €, pela última vez a este preço. Escolhes ao comprar.</p>
       <p><b>Limitado a 2 terços por compra.</b></p>
     </div>
-    <p class="hint">Cada fotografia mostra um terço diferente, e o número diz quantos restam iguais a esse. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. O Arco da Aliança tem as cores do arco-íris, o sinal da aliança de Deus com Noé (Génesis 9,13): nesse, as cores variam de terço para terço, consoante as contas disponíveis.</p>
+    <p class="hint">Cada fotografia é um terço diferente; o número diz quantos restam.</p>
+    <details class="mais"><summary>Mais sobre os terços</summary><p class="hint">São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. O Arco da Aliança tem as cores do arco-íris, o sinal da aliança de Deus com Noé (Génesis 9,13): nesse, as cores variam de terço para terço, consoante as contas disponíveis.</p></details>
     <div class="chips" id="chips" role="group" aria-label="Filtrar por cor"></div>
     <div class="pecas" id="pecas"></div>
     <p class="vazio" id="vazio" hidden></p>
