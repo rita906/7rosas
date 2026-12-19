@@ -1460,7 +1460,9 @@ function avisarEspera(chave) {
 // Lançamento agendado de uma fornada (Rita, 19-12-2026). Com FORNADA_AS preenchido, a vigia (de 5 em 5 minutos), à primeira
 // volta depois dessa hora, abre a loja e avisa a lista de espera, uma vez só. Se passou mais de 2 horas, ou se não há terços
 // na loja, não lança nada e avisa a Rita. No fim, a Rita recebe um email com o que aconteceu. Vazio, não faz nada.
-const FORNADA_AS = '';   // 'yyyy-MM-dd HH:mm', hora de Lisboa
+const FORNADA_AS = '2026-12-19 22:00';   // 'yyyy-MM-dd HH:mm', hora de Lisboa (a fornada da lista, a pedido da Rita a 19-12-2026)
+// O gatilho à hora certa chama esta função; a vigia de 5 em 5 minutos fica de reserva. Só corre uma vez (FORNADA_FEITA).
+function lancarFornadaAgendada() { lancarFornada_(); }
 function lancarFornada_() {
   if (!FORNADA_AS) return;
   const quando = Utilities.parseDate(FORNADA_AS, 'Europe/Lisbon', 'yyyy-MM-dd HH:mm').getTime();
