@@ -606,6 +606,13 @@ const PRECO_TERCO = 25;
 // seu (?l=<assinatura do email>); sem ele, o site mostra a fornada fechada, com quantos restam, e a lista para a próxima.
 // Para abrir a loja a toda a gente, SO_LISTA passa a false. O guia segue anexado ao email de confirmação do pagamento.
 const MAX_POR_COMPRA = 2;
+// O último dia a 20 € (Rita, 19-12-2026, às 20h30): quem está na lista inscreveu-se a contar com 20 €, por isso, até ao fim
+// de 19-12-2026, escolhe entre o terço a 20 € sem o guia ou a 25 € com o guia. Depois disso fica só a opção de 25 € com o
+// guia. A escolha fica escrita na encomenda, para se ver o que as pessoas preferem.
+const PRECO_SEM_GUIA = 20;
+const SEM_GUIA_ATE = '2026-12-19 23:59';
+const semGuiaAinda_ = () => Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH:mm') <= SEM_GUIA_ATE;
+const GUIA_TXT = 'Com o guia «Vamos Conhecer Jesus» (oferta)', SEM_GUIA_TXT = 'Sem o guia (20 €, o último dia a este preço)';
 const SO_LISTA = true;
 const GUIA_OFERTA_ID = '1ZNLucucQjQjToDgxjADEn6-Wvod_SHMu';   // o PDF do guia na Drive da Rita (guia-ebook.pdf)
 const acessoLista_ = email => assinatura_('fornada:' + String(email).trim().toLowerCase());
@@ -735,6 +742,7 @@ function lojaEstado_(acesso) {
     metodo: METODO,
     metodos: METODOS.filter(m => m !== 'mbway' || !!props.getProperty('STRIPE_SK')),
     preco: PRECO_TERCO,
+    precoSemGuia: semGuiaAinda_() ? PRECO_SEM_GUIA : 0,
     maximo: MAX_POR_COMPRA,
     soLista: SO_LISTA,
     acesso: SO_LISTA ? !!membroLista_(acesso) : true,
@@ -794,9 +802,11 @@ function checkout_(corpo) {
     if (escolhidas.some(p => !p || !p.foto || !livre_(p, agora))) return json_({ ok: false, erro: 'esgotou', loja: lojaEstado_(corpo.acesso) });
     // Sem escolha (uma página antiga, que só falava de transferência), vai por transferência
     const escolha = METODOS.includes(corpo.metodo) ? corpo.metodo : METODOS.includes('transferencia') ? 'transferencia' : 'mbway';
+    const guia = !(corpo.oferta === 'simples' && semGuiaAinda_());
+    const preco = guia ? PRECO_TERCO : PRECO_SEM_GUIA;
     if (escolha === 'transferencia') {
       if (!cli) return json_({ ok: false, erro: 'dados' });
-      return json_(reservarTransferencia_(escolhidas, cli, agora));
+      return json_(reservarTransferencia_(escolhidas, cli, agora, guia));
     }
     const expira = Math.floor(agora / 1000) + RESERVA_MIN * 60 + 30;
     const s = stripe_('post', 'checkout/sessions', Object.assign(cli ? { customer_email: cli.email } : {
@@ -805,8 +815,8 @@ function checkout_(corpo) {
     }, {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
-      line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-        product_data: { name: `Terço ${nomePeca_(p)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
+      line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: preco * 100,
+        product_data: { name: `Terço ${nomePeca_(p)}, n.º ${p.id}${guia ? ', com o guia' : ''}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos.' + (guia ? ' Com o guia «Vamos Conhecer Jesus» em PDF, por email, como oferta.' : '') + ' As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
@@ -814,7 +824,7 @@ function checkout_(corpo) {
       // A marca sete_rosas (13-12-2026): a conta Stripe é a da Azimute, e as funções do TOP Club e do TOP Biz que ouvem
       // essa conta ignoram os pagamentos com esta marca. Sem ela, a compra de um terço abria um acesso pago ao TOP Club.
       payment_intent_data: { metadata: { sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') } },
-      metadata: Object.assign({ sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(',') },
+      metadata: Object.assign({ sete_rosas: '1', pecas: escolhidas.map(p => p.id).join(','), guia: guia ? '1' : '0' },
         cli ? Object.assign({ nome: cli.nome, tel: cli.tel, morada: cli.morada, cp: cli.cp, localidade: cli.localidade, consentimento: new Date().toISOString() },
           cli.nif ? { nif: cli.nif } : {}, cli.nif && cli.nomeFiscal ? { nome_fiscal: cli.nomeFiscal } : {}) : {})
     }));
@@ -827,14 +837,14 @@ function checkout_(corpo) {
 }
 
 // A encomenda por transferência nasce já na folha, por pagar, com as peças reservadas 30 minutos
-function reservarTransferencia_(escolhidas, cli, agora) {
+function reservarTransferencia_(escolhidas, cli, agora, guia) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const ate = new Date(agora + RESERVA_TRF_MIN * 60000);
   const ateTxt = Utilities.formatDate(ate, 'Europe/Lisbon', "dd-MM 'às' HH:mm");
-  const total = escolhidas.length * PRECO_TERCO;
-  const texto = textoPorCor_(escolhidas);
+  const total = escolhidas.length * (guia === false ? PRECO_SEM_GUIA : PRECO_TERCO);
+  const texto = textoPorCor_(escolhidas) + '\n' + (guia === false ? SEM_GUIA_TXT : GUIA_TXT);
   const morada = `${cli.morada}, ${cli.cp} ${cli.localidade}`;
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), cli.nome, "'" + cli.tel, 'CTT', morada, cli.nif ? "'" + cli.nif : '', cli.nif ? cli.nomeFiscal || '' : '', texto,
@@ -877,7 +887,7 @@ function transferenciaPaga_(linha) {
     if (i >= 0) { const cel = stock.getRange(i + 2, 3); cel.setValue((Number(cel.getValue()) || 0) + 1); }
   });
   enc.getRange(linha, C.nota).setValue('Pago por transferência');
-  try { confirmarPaga_({ nome: r[2], email: String(r[C.email - 1] || '') }, numero, r[8], Number(r[10]) || 0); } catch (err) { console.error(err); }
+  try { confirmarPaga_({ nome: r[2], email: String(r[C.email - 1] || '') }, numero, r[8], Number(r[10]) || 0, !String(r[8]).includes(SEM_GUIA_TXT)); } catch (err) { console.error(err); }
 }
 
 // O comprovativo chega como resposta ao email da encomenda, com o n.º no assunto (Rita, 13-12-2026). A vigia procura-o no
@@ -1060,7 +1070,8 @@ function encomendaPaga_(s, minhas, f) {
   const enc = ss.getSheetByName('Encomendas');
   const numero = primeiraVazia_(enc, C.numero) - 1;
   const total = (s.amount_total || 0) / 100;
-  const texto = textoPorCor_(minhas);
+  const guia = m.guia !== '0';
+  const texto = textoPorCor_(minhas) + '\n' + (guia ? GUIA_TXT : SEM_GUIA_TXT);
   const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
   enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada, p.nif ? "'" + p.nif : '', p.nomeFiscal || '', texto,
     minhas.length, total, 'Pago por MB WAY na Stripe (' + s.id + ')', true, false, '', '', p.email, codigo]]);
@@ -1075,13 +1086,13 @@ function encomendaPaga_(s, minhas, f) {
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `Sete Rosas: encomenda n.º ${numero} paga (${eur_(total)})`,
     `${p.nome} · ${p.tel} · ${p.email}\n\n${texto}\n\nTotal: ${eur_(total)}, pago por MB WAY.\nMorada: ${p.morada}${p.nif ? '\nQuer fatura com contribuinte: ' + p.nif + (p.nomeFiscal ? ', ' + p.nomeFiscal : '') : ''}\n\n` +
     `Folha: ${ss.getUrl()}`);
-  try { confirmarPaga_(p, numero, texto, total); } catch (err) { console.error(err); }
+  try { confirmarPaga_(p, numero, texto, total, guia); } catch (err) { console.error(err); }
   return numero;
 }
 
-function confirmarPaga_(p, numero, texto, total) {
+function confirmarPaga_(p, numero, texto, total, comGuia) {
   if (!p.email) return;
-  const anexo = pagela_(), guia = guiaOferta_();
+  const anexo = pagela_(), guia = comGuia === false ? null : guiaOferta_();
   MailApp.sendEmail({
     to: p.email, name: 'Sete Rosas', attachments: [anexo, guia].filter(Boolean),
     subject: `Sete Rosas: a tua encomenda n.º ${numero} está paga`,
@@ -1092,7 +1103,7 @@ function confirmarPaga_(p, numero, texto, total) {
       `<b>Total: ${eur_(total)}</b>, com portes incluídos.`,
       'O teu terço já está feito. Enviamos por CTT em até 5 dias úteis, e avisamos-te quando seguir.',
       ...notaNatal_(),
-      ...(guia ? ['E aqui vai a oferta desta fornada: em anexo segue o guia <b>Vamos Conhecer Jesus</b>, em PDF, para conheceres Jesus com os teus filhos.'] : []),
+      ...(guia ? ['E aqui vai a tua oferta: em anexo segue o guia <b>Vamos Conhecer Jesus</b>, em PDF, 66 páginas ilustradas para os teus filhos conhecerem Jesus, para lerem em família.'] : []),
       anexo ? 'Com o terço segue a pagela com os mistérios e como se reza. Em anexo vão as orações do terço em PDF, em português e em latim.'
         : `Com o terço segue a pagela com os mistérios e como se reza. As orações do terço, em português e em latim, estão <a href="${PAGELA_URL}" style="color:#9a7843">neste PDF</a>.`,
       'Se tiveres alguma dúvida, basta responderes a este email.'
@@ -1451,7 +1462,10 @@ function avisarEspera(chave) {
       htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
         `Estás na lista de espera, por isso és das primeiras pessoas a saber: acabou de sair uma fornada nova${quantos ? `, com apenas ${quantos} terços` : ''}.`,
         'Esta fornada é só para a lista de espera. Quem não está na lista vê a loja fechada: o botão aqui em baixo é só teu, por isso não o partilhes.',
-        'E traz uma oferta: com o teu terço, oferecemos-te o guia <b>Vamos Conhecer Jesus</b> (7,99 €), em PDF. Limitado a 2 terços por compra.',
+        ...(semGuiaAinda_() ? ['Quando te inscreveste, o terço custava 20 €. Por isso, só hoje, podes escolher: o terço a <b>20 €</b>, pela última vez a este preço, ou a <b>25 €</b> com o guia <b>Vamos Conhecer Jesus</b> oferecido.']
+          : ['Cada terço custa <b>25 €</b> e leva de oferta o guia <b>Vamos Conhecer Jesus</b>.']),
+        'O guia (vale 7,99 €) foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: são 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. Segue por email com a confirmação.',
+        'Limitado a 2 terços por compra.',
         'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
         'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',

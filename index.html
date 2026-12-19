@@ -129,6 +129,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* a oferta da fornada de 19-12-2026: 25 € com o guia oferecido, no máximo 2 por compra */
 .oferta{background:var(--blush);border-radius:14px;padding:12px 14px;text-align:center;font-size:15px;margin:0}
 .oferta b{color:var(--rose)}
+.oferta p{margin:0 0 6px}.oferta p:last-child{margin:0}
+.oferta-guia{font-size:13.5px;color:var(--muted)}.oferta-guia a{color:var(--gold)}
+.oferta .escolha{border:0;margin:8px 0;padding:0;display:grid;gap:6px;text-align:left}
+.oferta .escolha legend{font-weight:700;margin:0 auto 6px;text-align:center}
 .grande-foto{position:fixed;inset:0;z-index:50;background:rgba(40,32,26,.85);display:grid;place-items:center;padding:16px;grid-template-rows:1fr auto;gap:14px}
 .grande-foto img{max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;align-self:end}
 .grande-foto .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -283,7 +287,15 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
       <p class="resta" id="resta">&nbsp;</p>
       <div class="barra" aria-hidden="true"><i id="barra" style="width:100%"></i></div>
     </div>
-    <p class="oferta" id="oferta"><b>25 € cada, com portes incluídos.</b><br>Oferta desta fornada: o guia «Vamos Conhecer Jesus» (7,99 €), em PDF.<br><b>Limitado a 2 terços por compra.</b></p>
+    <div class="oferta" id="oferta">
+      <p><b>25 € cada, com portes incluídos</b>, e com o guia «Vamos Conhecer Jesus» de oferta (vale 7,99 €).</p>
+      <p class="oferta-guia">O guia foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. <a href="#ebook">Ver o guia</a></p>
+      <fieldset class="escolha" id="escolhaGuia" hidden><legend>Só hoje, para a lista de espera: qual preferes?</legend>
+        <label class="consent"><input type="radio" name="oferta" value="guia" checked><span><b>Terço + guia, 25 €</b></span></label>
+        <label class="consent"><input type="radio" name="oferta" value="simples"><span><b>Só o terço, 20 €</b>: a última vez a este preço</span></label>
+      </fieldset>
+      <p><b>Limitado a 2 terços por compra.</b></p>
+    </div>
     <p class="hint">Cada fotografia mostra um terço diferente, e o número diz quantos restam iguais a esse. São feitos à mão, um a um, por isso o teu pode ter pequenas diferenças: as cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente. O Arco da Aliança tem as cores do arco-íris, o sinal da aliança de Deus com Noé (Génesis 9,13): nesse, as cores variam de terço para terço, consoante as contas disponíveis.</p>
     <div class="chips" id="chips" role="group" aria-label="Filtrar por cor"></div>
     <div class="pecas" id="pecas"></div>
@@ -543,6 +555,8 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 <script>
 const API="https://script.google.com/macros/s/AKfycbzDHMQaDLvuKFeFQKKcO9V5Hv6wFDiDo6OFAEM8Lc2cZCOvasNbtkcBbx-hNLXzr__Peg/exec";
 const PRECO=25, MAX=2;
+// Hoje (19-12-2026) a lista escolhe entre 20 € sem o guia e 25 € com o guia; o servidor diz até quando (precoSemGuia)
+const precoAtual=()=>loja.precoSemGuia&&(document.querySelector('input[name=oferta]:checked')||{}).value==="simples"?loja.precoSemGuia:PRECO;
 // A fornada só para a lista de espera (19-12-2026): o email das 21h traz ?l=<código pessoal>. Guarda-se no browser, para
 // a pessoa poder voltar mais tarde ou depois do pagamento. Sem código válido, a fornada aparece fechada.
 const ACESSO=(()=>{const q=new URLSearchParams(location.search).get("l");try{if(q)localStorage.setItem("sr_acesso",q);return q||localStorage.getItem("sr_acesso")||""}catch(e){return q||""}})();
@@ -602,7 +616,7 @@ function desenhar(){
     b.innerHTML='<span class="fotos"></span><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
     g.fotos.slice(0,2).forEach((f,i)=>{const im=document.createElement("img");im.loading="lazy";im.src=f;im.alt="Terço "+(p.nome||nome(p.cor))+(dupla?", exemplo "+(i+1):varios?"":", n.º "+p.id);b.querySelector(".fotos").append(im)});
     if(dupla){const ex=document.createElement("span");ex.className="ex";ex.textContent="Dois exemplos: as cores das contas variam de terço para terço.";b.querySelector(".leg").append(ex)}
-    b.querySelector("b").textContent=p.nome||nome(p.cor);b.querySelector(".leg span").textContent=(g.ps.length===1&&loja.aberta&&!varios?"n.º "+p.id:g.ps.length===1?"Resta 1":"Restam "+g.ps.length)+" · "+PRECO+" €";
+    b.querySelector("b").textContent=p.nome||nome(p.cor);b.querySelector(".leg span").textContent=(g.ps.length===1&&loja.aberta&&!varios?"n.º "+p.id:g.ps.length===1?"Resta 1":"Restam "+g.ps.length)+" · "+precoAtual()+" €";
     if(!loja.aberta){b.onclick=()=>{espera[p.cor]=espera[p.cor]||1;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";if(dupla)w0.style.gridColumn="1 / -1";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-MAX);$("erro").hidden=true;atualizar()};
@@ -690,6 +704,7 @@ function atualizar(){
     $("barra").parentElement.hidden=!lim;$("barra").style.width=(lim?t/lim*100:0)+"%";
   }
   desenhar();
+  $("escolhaGuia").hidden=!(loja.precoSemGuia&&loja.aberta);
   const met=loja.metodos||["mbway","transferencia"];
   document.querySelectorAll("input[name=metodo]").forEach(r=>{r.closest("label").hidden=!met.includes(r.value);if(!met.includes(r.value)&&r.checked){const o=document.querySelector('input[name=metodo][value="'+met[0]+'"]');if(o)o.checked=true}});
   $("metodo").hidden=met.length<2;
@@ -698,18 +713,19 @@ function atualizar(){
   $("pagas").hidden=$("comprarBt").hidden;
   $("comprarBt").disabled=!pode;
   if(!pode)$("dados").hidden=true;
-  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Comprar")+" · "+eur(n*PRECO):"Toca no terço que queres";
+  $("comprarBt").textContent=pode?($("dados").hidden?"Comprar "+(n>1?n+" terços":"este terço"):"Comprar")+" · "+eur(n*precoAtual()):"Toca no terço que queres";
   // lista de espera: com a pré-venda fechada, ou sempre que há uma cor esgotada (Rita, 13-12-2026: antes só aparecia
   // a quem tocasse numa cor esgotada)
   const espera=!loja.aberta||t===0||CORES.some(c=>!daCor(c.id));
   $("espera").hidden=!espera;
   $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+nome(filtro)+" esgotou":"Lista de espera";
   $("fundoResta").textContent=loja.bloqueada?"🔒 Só para a lista":!loja.aberta&&loja.abreEm>Date.now()?"Abre "+quandoAbre(loja.abreEm):!loja.aberta?(t?"Fornada em breve":"Fornada esgotada"):t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
-  $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*PRECO):"Escolher o meu";
-  $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):"25 € · guia oferecido";
+  $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*precoAtual()):"Escolher o meu";
+  $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):loja.precoSemGuia&&loja.aberta?"20 € ou 25 € com o guia":"25 € · guia oferecido";
 }
 $("fundoBt").onclick=()=>{if(loja.aberta&&sel.length)comprar();else $("comprar").scrollIntoView({behavior:"smooth"})};
 $("comprarBt").onclick=comprar;
+document.querySelectorAll("input[name=oferta]").forEach(r=>r.addEventListener("change",()=>atualizar()));
 // As fotografias dos quadrados abrem em grande ao tocar (e com Enter ou espaço); fecham no botão, fora da fotografia ou com Esc
 document.querySelectorAll(".quadrados .q").forEach(q=>{
   const im=q.querySelector("img");q.tabIndex=0;q.setAttribute("role","button");q.setAttribute("aria-label","Ver em grande: "+im.alt);
@@ -748,7 +764,7 @@ async function comprar(){
   bt.disabled=true;bt.textContent="A registar a tua compra…";
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({tipo:"checkout",pecas:sel,acesso:ACESSO,cliente,metodo:(document.querySelector('input[name=metodo]:checked')||{}).value,volta:location.origin+location.pathname})});
+      body:JSON.stringify({tipo:"checkout",pecas:sel,acesso:ACESSO,oferta:precoAtual()===PRECO?"guia":"simples",cliente,metodo:(document.querySelector('input[name=metodo]:checked')||{}).value,volta:location.origin+location.pathname})});
     const j=await r.json();
     if(j.ok&&j.url){location.href=j.url;return}
     if(j.ok&&j.transferencia){mostrarTransferencia(j.transferencia);sel=[];$("dados").hidden=true;atualizar();fetch(API_LOJA()).then(r=>r.json()).then(k=>{if(k.ok&&k.loja){receber(k.loja);atualizar()}}).catch(()=>{});return}
