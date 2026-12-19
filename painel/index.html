@@ -324,6 +324,8 @@ footer{text-align:center;font-family:var(--display);font-style:italic;color:var(
     <div class="head"><p class="kicker">Quem está à espera</p><h2>Lista de espera</h2></div>
     <div class="card">
       <div id="esperaP"><p class="loading">…</p></div>
+      <div class="actions" style="justify-content:center"><button type="button" class="btn soft" id="btAntes" hidden>Avisar que a fornada vai sair</button></div>
+      <p class="note">Antes da fornada: vai um email a cada pessoa da lista a dizer a hora a que sai e quantos terços há. Não conta como aviso, e à hora todos recebem o email seguinte.</p>
       <div class="actions" style="justify-content:center"><button type="button" class="btn soft" id="btAvisar" hidden>Avisar a lista por email</button></div>
       <p class="note">Carrega só depois de abrires a fornada: vai um email a cada pessoa da lista, uma vez.</p>
     </div>
@@ -1192,6 +1194,8 @@ function desenharLoja(){
     det.append(lista); e.append(det);
   }
   $('btAvisar').hidden = !L.esperaTotal;
+  $('btAntes').hidden = !L.esperaTotal;
+  $('btAntes').textContent = 'Avisar que a fornada vai sair (' + L.esperaTotal + ')';
   $('btAvisar').textContent = 'Avisar a lista por email (' + L.esperaTotal + ')';
 }
 async function carregarLoja(){ try { lojaD = await servidor('lojaPainel'); desenharLoja(); } catch(e) { $('lojaEstado').textContent = 'Não consegui ler a loja. Recarrega a página.'; } }
@@ -1249,6 +1253,14 @@ $('btAvisar').onclick = async () => {
   $('btAvisar').disabled = true;
   try { const n = await servidor('avisarEspera'); msgLoja(n + ' emails enviados.'); await carregarLoja(); }
   catch(e) { msgLoja('Não enviou. Tenta outra vez.'); } finally { $('btAvisar').disabled = false; }
+};
+$('btAntes').onclick = async () => {
+  const quantos = Math.floor(Number(prompt('Quantos terços vai ter a fornada?', '25')) || 0); if (!quantos) return;
+  const hora = (prompt('A que horas sai? (escreve como aparece no email)', '22h') || '').trim(); if (!hora) return;
+  if (!confirm('Enviar agora um email a ' + lojaD.esperaTotal + ' pessoas da lista de espera a dizer que hoje às ' + hora + ' sai uma fornada de ' + quantos + ' terços?')) return;
+  $('btAntes').disabled = true;
+  try { const n = await servidor('avisarEsperaAntes', quantos, hora); msgLoja(n + ' emails enviados. À hora, abre a loja e carrega em «Avisar a lista por email».'); }
+  catch(e) { msgLoja('Não enviou. Tenta outra vez.'); } finally { $('btAntes').disabled = false; }
 };
 vista('inicio');
 // Entra-se primeiro; depois o painel atualiza-se de minuto a minuto e quando se volta a ele, se não se estiver a escrever
