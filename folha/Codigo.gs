@@ -550,6 +550,12 @@ function avisarEnvio_(r) {
 // Pedido personalizado (quantidades, casamentos, cores à medida): guarda, avisa a Rita e confirma ao cliente
 function pedidoPersonalizado_(p) {
   if (!p.nome || !p.email || !p.mensagem) return json_({ ok: false, erro: 'dados' });
+  // Travão (19-12-2026): um pedido por email de 10 em 10 minutos, e os emails das encomendas têm prioridade na quota
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(p.email))) return json_({ ok: false, erro: 'dados' });
+  const cache = CacheService.getScriptCache(), ck = 'pedido:' + String(p.email).trim().toLowerCase().slice(0, 120);
+  if (cache.get(ck)) return json_({ ok: true });
+  if (MailApp.getRemainingDailyQuota() < 20) return json_({ ok: false, erro: 'cheio' });
+  cache.put(ck, '1', 600);
   const ped = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Pedidos');
   const linha = primeiraVazia_(ped, 1);
   ped.getRange(linha, 1, 1, 6).setValues([[new Date(), p.nome, p.email, p.tel ? "'" + p.tel : '',
@@ -566,7 +572,6 @@ function pedidoPersonalizado_(p) {
       htmlBody: emailHtml_([
         `Olá ${escapar_(primeiroNome_(p.nome))},`,
         'Recebemos o teu pedido personalizado. Obrigada por pensares em nós!',
-        `<i>${escapar_(p.mensagem).replace(/\n/g, '<br>')}</i>`,
         'Vamos ver com calma e respondemos-te por email a dizer se é possível e quais são os prazos.'
       ])
     });
@@ -584,72 +589,9 @@ function doPost(e) {
   if (corpo.tipo === 'espera') return espera_(corpo);
   if (corpo.tipo === 'pdf') return pedirPdf_(corpo);
   if (corpo.tipo === 'lista') return json_(entrarNaEspera_(corpo.id, corpo.t, corpo));
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  let p, numero, texto, total, especiais;
-  try {
-    p = corpo;
-    const itens = (p.itens || []).filter(it => MODELOS.includes(it.modelo) && it.q > 0);
-    if (!itens.length || !p.nome || !p.tel) return json_({ ok: false, erro: 'dados' });
-
-    // Pré-venda: cada formato tem um limite para todos os modelos juntos; o que passar do que resta é recusado
-    const pedido = {}, porGrupo = {};
-    itens.forEach(it => {
-      it.q = Math.floor(Number(it.q));
-      it.formato = it.modelo.split(' · ')[1];
-      it.preco = PREVENDA.preco[it.formato];
-      it.nomeCrianca = it.formato === 'Terço Sete Irmãs' ? String(it.nomeCrianca || '').trim().slice(0, 20) : '';
-      pedido[it.modelo] = (pedido[it.modelo] || 0) + it.q;
-      const g = grupoDe_(it.formato);
-      porGrupo[g] = (porGrupo[g] || 0) + it.q;
-    });
-    if (itens.some(it => it.formato === 'Terço Sete Irmãs' && !it.nomeCrianca)) return json_({ ok: false, erro: 'dados' });
-    const pv = prevenda_();
-    if (Object.keys(porGrupo).some(g => porGrupo[g] > pv.restam[g])) return json_({ ok: false, erro: 'esgotou', prevenda: pv });
-    especiais = [];
-
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const stock = ss.getSheetByName('Stock');
-    Object.keys(pedido).forEach(m => {
-      const cel = stock.getRange(MODELOS.indexOf(m) + 2, 3);
-      cel.setValue(Number(cel.getValue()) + pedido[m]);
-    });
-
-    // As caixas de Pago e Enviado ocupam as linhas todas, por isso conta-se pela coluna do número
-    const enc = ss.getSheetByName('Encomendas');
-    numero = primeiraVazia_(enc, C.numero) - 1;
-    total = itens.reduce((s, it) => s + it.q * it.preco, 0);
-    const pecas = itens.reduce((s, it) => s + Number(it.q), 0);
-    texto = itens.map(it => `${it.q} × ${it.formato}, ${it.modelo.split(' · ')[0]}` +
-      (it.nomeCrianca ? `, com o nome ${it.nomeCrianca}` : '') + ` (pré-venda, ${eur_(it.preco)} cada)`).join('\n');
-    const codigo = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    enc.getRange(numero + 1, 1, 1, C.token).setValues([[numero, new Date(), p.nome, "'" + p.tel, p.entrega, p.morada || '',
-      p.nif ? "'" + p.nif : '', p.nomeFiscal || '', texto, pecas, total, p.obs || '', false, false, '', '',
-      p.email || '', codigo]]);
-  } finally {
-    lock.releaseLock();
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
-    `Sete Rosas: encomenda n.º ${numero} (${eur_(total)})`,
-    `${p.nome} · ${p.tel}${p.email ? ' · ' + p.email : ''}\n\n${texto}\n\nTotal: ${eur_(total)}\nEntrega: ${p.entrega}` +
-    `${p.morada ? '\nMorada: ' + p.morada : ''}${p.nif ? '\nNIF: ' + p.nif : ''}${p.obs ? '\nNota: ' + p.obs : ''}` +
-    `\n\nFolha: ${ss.getUrl()}`);
-  try { confirmarEncomenda_(p, numero, texto, total, especiais); } catch (err) { console.error(err); }
-
-  // Quando acaba tudo, a pré-venda fecha: guarda-se o dia e avisa-se a Rita, porque o prazo de 7 dias conta daí
-  const pv = prevenda_();
-  if (!pv.fechou && pv.restam['Terços'] === 0 && pv.restam['Dezenas'] === 0) {
-    const hoje = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'dd-MM-yyyy');
-    PropertiesService.getScriptProperties().setProperty('PREVENDA_FECHOU', hoje);
-    pv.fechou = hoje;
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Sete Rosas: a pré-venda esgotou',
-      `Venderam-se os ${PREVENDA.limite['Terços']} terços e as ${PREVENDA.limite['Dezenas']} dezenas. ` +
-      `A pré-venda fechou hoje, ${hoje}, e tudo tem de chegar a casa das famílias até 7 dias depois.\n\n` +
-      'O que há para fazer, modelo a modelo, está no painel, no Início.');
-  }
-  return json_({ ok: true, numero, total, especiais, restam: lerStock_(), prevenda: pv });
+  // A entrada antiga da pré-venda (um pedido sem tipo) fechou a 19-12-2026: o site já não a usava, e qualquer pessoa
+  // podia por ali criar encomendas falsas e fazer sair emails da conta da Rita. O código dela está no git, se voltar.
+  return json_({ ok: false, erro: 'tipo' });
 }
 
 // ───────────────────────── A loja nova (decidido pela Rita a 28-11-2026) ─────────────────────────
@@ -985,7 +927,7 @@ function transferenciaCaducou_(numero) {
 // confirmação; expirada, o terço volta à loja. A encomenda antiga fica marcada, fora do circuito da transferência.
 // Corre-se no editor, pela função linkMbwayEncomenda, e o link chega por email à Rita.
 const LINK_MBWAY = { numero: 9, ate: '16:00' };
-function linkMbwayEncomenda() { return linkMbway_(LINK_MBWAY.numero, LINK_MBWAY.ate); }
+function linkMbwayEncomenda() { soNoEditor_(); return linkMbway_(LINK_MBWAY.numero, LINK_MBWAY.ate); }
 function linkMbway_(numero, ateHHMM) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const enc = ss.getSheetByName('Encomendas');
