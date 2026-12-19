@@ -634,10 +634,18 @@ const IBAN = 'PT50 0045 5081 4037 1101 1368 5';
 const TITULAR = 'Azimute Total, Lda.';
 const trf_ = n => 'TRF-' + n;
 // O que se comprou, por cor e sem os números das peças (Rita, 13-12-2026): dois iguais são «2 × Terço Arco da Aliança»
+// As variantes de cada cor (Rita, 19-12-2026): cada fotografia é um terço diferente, e o nome diz qual é (Manto de Maria 1 ou 2).
+// A chave é o id da fotografia na Drive, o mesmo da coluna «Fotografia» da folha Peças. Sem variante, fica o nome da cor.
+const VARIANTES = {
+  '1wVpNEKMF2IGZZOyC6fnme37j-zAgcJEn': 'Carmelo 1', '17hC78rM15p1UF7aQ3HdW3eEKPWPXTHiU': 'Carmelo 2',
+  '130wBPTsfv5L5PdIN0HnhI4oGZnqrmW8C': 'Rosa de Lisieux 1', '1f2ei_DsaEhZaCCMPl6_ueslOmEH51vpB': 'Rosa de Lisieux 2',
+  '1s09aCrPmJ5KiUs2qvx8vxEFAWpK8hRa1': 'Manto de Maria 1', '1acX5kHedIfbjLmC_O1duhO4rw1wWZKb4': 'Manto de Maria 2'
+};
+const nomePeca_ = p => VARIANTES[p.foto] || nomeCor_(p.cor);
 function textoPorCor_(pecas) {
   const n = {};
-  pecas.forEach(x => { n[x.cor] = (n[x.cor] || 0) + 1; });
-  return Object.keys(n).map(c => `${n[c]} × Terço ${nomeCor_(c)}`).join('\n');
+  pecas.forEach(x => { const k = nomePeca_(x); n[k] = (n[k] || 0) + 1; });
+  return Object.keys(n).map(c => `${n[c]} × Terço ${c}`).join('\n');
 }
 const PECAS = { id: 1, data: 2, cor: 3, quem: 4, foto: 5, estado: 6, ate: 7, sessao: 8, encomenda: 9 };
 const ESPERA = { data: 1, cor: 2, nome: 3, email: 4, avisado: 5, consentimento: 6, quantidade: 7 };
@@ -726,7 +734,7 @@ function lojaEstado_(acesso) {
     acesso: SO_LISTA ? !!membroLista_(acesso) : true,
     restam,
     limite: Math.max(livres.length, ciclo.length),
-    pecas: livres.map(p => ({ id: p.id, cor: p.cor, foto: fotoUrl_(p.foto) }))
+    pecas: livres.map(p => ({ id: p.id, cor: p.cor, nome: VARIANTES[p.foto] || '', foto: fotoUrl_(p.foto) }))
   };
 }
 
@@ -792,7 +800,7 @@ function checkout_(corpo) {
       mode: 'payment', locale: 'pt',
       payment_method_types: ['mb_way'],
       line_items: escolhidas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-        product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
+        product_data: { name: `Terço ${nomePeca_(p)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email. As cruzes e as contas podem variar ligeiramente da fotografia e estão sujeitas ao stock existente.', images: [fotoUrl_(p.foto)] } } })),
       custom_text: { submit: { message: 'Depois de pagares, aprova o pagamento na app MB WAY. O teu terço fica guardado durante 30 minutos.' } },
       expires_at: expira,
       success_url: volta + '?pago={CHECKOUT_SESSION_ID}',
@@ -972,7 +980,7 @@ function linkMbway_(numero, ateHHMM) {
   const s = stripe_('post', 'checkout/sessions', {
     customer_email: email, mode: 'payment', locale: 'pt', payment_method_types: ['mb_way'],
     line_items: minhas.map(p => ({ quantity: 1, price_data: { currency: 'eur', unit_amount: PRECO_TERCO * 100,
-      product_data: { name: `Terço ${nomeCor_(p.cor)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email.', images: [fotoUrl_(p.foto)] } } })),
+      product_data: { name: `Terço ${nomePeca_(p)}, n.º ${p.id}`, description: 'Feito à mão pelas Sete Rosas, com a pagela de como rezar o terço. Portes incluídos. Oferta desta fornada: o guia «Vamos Conhecer Jesus» em PDF, por email.', images: [fotoUrl_(p.foto)] } } })),
     custom_text: { submit: { message: `Depois de pagares, aprova o pagamento na app MB WAY. Este link é válido até hoje às ${ateHHMM}.` } },
     expires_at: expira,
     success_url: LOJA_URL + '/?pago={CHECKOUT_SESSION_ID}',
