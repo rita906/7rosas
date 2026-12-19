@@ -1464,7 +1464,7 @@ function avisarEspera(chave) {
         'Esta fornada é só para a lista de espera. Quem não está na lista vê a loja fechada: o botão aqui em baixo é só teu, por isso não o partilhes.',
         ...(semGuiaAinda_() ? ['Quando te inscreveste, o terço custava 20 €. Por isso, só hoje, podes escolher: o terço a <b>20 €</b>, pela última vez a este preço, ou a <b>25 €</b> com o guia <b>Vamos Conhecer Jesus</b> oferecido.']
           : ['Cada terço custa <b>25 €</b> e leva de oferta o guia <b>Vamos Conhecer Jesus</b>.']),
-        'O guia (vale 7,99 €) foi escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: são 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. Segue por email com a confirmação.',
+        'O guia é um ebook de 7,99 €, escrito pela nossa mãe para nos ensinar quem é Jesus antes da Primeira Comunhão: são 66 páginas ilustradas, em PDF, sobre a Bíblia, a vida de Jesus, a Igreja e as orações, para ler em família. Segue por email com a confirmação.',
         'Limitado a 2 terços por compra.',
         'Enviamos o terço em até 5 dias úteis.',
         ...notaNatal_(),
