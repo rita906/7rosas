@@ -1194,7 +1194,7 @@ function entrarNaEspera_(id, t, corpo) {
 const PAINEL_EMAILS = ['rita@azimutetotal.pt'];
 const PAINEL_CLIENT_ID = '';   // o ID de cliente OAuth «Sete Rosas: painel» (Google Cloud); vazio, ninguém entra
 const PAINEL_FUNCOES = { painelDados, lojaPainel, registarFeitos, marcarEncomenda, lojaAbrir, tirarPeca, pagarA, novaCompra,
-  mostrarOpiniao, marcarPedido, juntarPeca, guardarStripe, editarCompra, definirProntos, cancelarEncomenda, avisarEspera,
+  mostrarOpiniao, marcarPedido, juntarPeca, guardarStripe, editarCompra, definirProntos, cancelarEncomenda, avisarEspera, avisarEsperaAntes,
   apagarFeito, apagarCompra, prepararEnvio, desfazerLote, procurarRegistos, entregueNoBalcao };
 
 // Devolve o email da conta, se o token é da Google, para o nosso painel, ainda válido, e de uma conta autorizada
@@ -1325,6 +1325,46 @@ function tirarPeca(chave, id) {
   if (p.estado !== 'Disponível') throw new Error('Esta peça está reservada ou vendida');
   folhaPecas_().getRange(p.linha, PECAS.estado).setValue('Retirado');
   return lojaPainel(chave);
+}
+
+// O aviso antes da fornada (Rita, 19-12-2026): «hoje às 21h sai uma fornada de 25 terços». Vai a toda a lista de espera e não
+// marca ninguém como avisado, para que à hora marcada todos recebam também o email de que a fornada saiu (avisarEspera).
+// O número e a hora vêm do painel, porque os terços podem ainda não estar todos na loja quando este email sai.
+function avisarEsperaAntes(chave, quantos, hora) {
+  confirmar_(chave);
+  quantos = Math.floor(Number(quantos) || 0);
+  hora = String(hora || '').trim().slice(0, 20);
+  if (!(quantos > 0) || !hora) throw new Error('Falta o número de terços ou a hora');
+  const f = folhaEspera_();
+  const n = primeiraVazia_(f, ESPERA.cor) - 2;
+  if (n < 1) return 0;
+  const porEmail = {};
+  f.getRange(2, 1, n, 7).getValues().forEach(r => {
+    if (!r[1] || r[4]) return;
+    const em = String(r[3]).trim().toLowerCase();
+    if (!porEmail[em]) porEmail[em] = { nome: '', itens: [] };
+    if (r[2] && !porEmail[em].nome) porEmail[em].nome = String(r[2]);
+    porEmail[em].itens.push({ cor: String(r[1]), q: qtdEspera_(r[6]) });
+  });
+  const metodos = lojaEstado_().metodos.map(m => m === 'mbway' ? 'MB WAY' : 'transferência').join(' ou por ');
+  const h = Number(Utilities.formatDate(new Date(), 'Europe/Lisbon', 'H'));
+  const ola = h >= 20 || h < 6 ? 'Boa noite' : h >= 13 ? 'Boa tarde' : 'Bom dia';
+  let enviados = 0;
+  Object.keys(porEmail).forEach(em => {
+    const p = porEmail[em];
+    const t = p.itens.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
+    const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
+    MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: `Sete Rosas: hoje às ${hora} sai uma fornada de ${quantos} terços`,
+      htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
+        `Estás na lista de espera, por isso és das primeiras pessoas a saber: hoje, às ${hora}, sai uma fornada nova, de só ${quantos} terços.`,
+        `Na lista de espera pediste ${pediste}.`,
+        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço.` +
+          (metodos ? ` Pagas por ${metodos}.` : ''),
+        `Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os. Às ${hora} mandamos-te outro email, com o botão para escolheres o teu, ou podes ir diretamente à <a href="${LOJA_URL}" style="color:#9a7843">nossa loja</a> a essa hora.`,
+        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
+    enviados++;
+  });
+  return enviados;
 }
 
 // Avisa a lista de espera de que a pré-venda abriu. Só corre quando a Rita carrega no botão do painel.
