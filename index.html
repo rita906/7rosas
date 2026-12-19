@@ -699,6 +699,7 @@ function atualizar(){
     $("resta").textContent=(loja.proxima?"Sai "+loja.proxima+". ":"")+(t?"Estes são os terços desta fornada. Toca na cor que queres e avisamos-te primeiro.":"Escolhe a cor que queres e avisamos-te primeiro.");
     $("barra").parentElement.hidden=true;
   }else if(t!==null){
+    if(relogio){clearInterval(relogio);clearTimeout(relogio);relogio=null}
     $("t-comprar").textContent="Escolhe o teu terço";
     $("resta").textContent=t===0?"Esgotou":t===1?"Só resta 1 terço nesta fornada":"Restam "+t+" terços nesta fornada";
     $("barra").parentElement.hidden=!lim;$("barra").style.width=(lim?t/lim*100:0)+"%";
