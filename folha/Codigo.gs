@@ -1060,6 +1060,7 @@ function confirmarPaga_(p, numero, texto, total) {
 // De 5 em 5 minutos: as reservas com sessão aberta veem-se na Stripe (para quem pagou e fechou a página)
 function vigiarReservas() {
   const agora = Date.now();
+  try { lancarFornada_(); } catch (err) { console.error(err); }
   try { procurarComprovativos_(); } catch (err) { console.error(err); }
   try { registosCtt_(); } catch (err) { console.error(err); }
   const reservadas = lerPecas_().filter(p => p.estado === 'Reservado' && p.sessao);
@@ -1343,19 +1344,63 @@ function avisarEspera(chave) {
     porEmail[em].itens.push({ cor: String(r[1]), q: qtdEspera_(r[6]) });
     porEmail[em].linhas.push(i + 2);
   });
+  // O email diz quantos terços há na loja nesse momento, os métodos de pagamento que a loja aceita e cumprimenta pela hora
+  // a que sai (Rita, 19-12-2026, para a fornada de 25 terços)
+  const loja = lojaEstado_();
+  const quantos = loja.pecas.length;
+  const metodos = loja.metodos.map(m => m === 'mbway' ? 'MB WAY' : 'transferência').join(' ou por ');
+  const hora = Number(Utilities.formatDate(new Date(), 'Europe/Lisbon', 'H'));
+  const ola = hora >= 20 || hora < 6 ? 'Boa noite' : hora >= 13 ? 'Boa tarde' : 'Bom dia';
   let enviados = 0;
   Object.keys(porEmail).forEach(em => {
     const p = porEmail[em];
     const t = p.itens.map(x => `${x.q} × ${x.cor === SEM_COR ? 'qualquer cor' : escapar_(nomeCor_(x.cor))}`);
     const pediste = t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0];
-    MailApp.sendEmail({ to: em, name: 'Sete Rosas', subject: 'Sete Rosas: saiu uma fornada nova',
-      htmlBody: emailHtml_([primeiroNome_(p.nome) ? `Olá ${escapar_(primeiroNome_(p.nome))},` : 'Olá,',
-        `Saiu agora uma fornada nova. Na lista de espera pediste ${pediste}. Os terços são poucos, e quem comprar primeiro leva-os.`,
-        `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Ver os terços</a>`]) });
+    MailApp.sendEmail({ to: em, name: 'Sete Rosas',
+      subject: quantos ? `Sete Rosas: saiu uma fornada nova, só ${quantos} terços` : 'Sete Rosas: saiu uma fornada nova',
+      htmlBody: emailHtml_([primeiroNome_(p.nome) ? `${ola} ${escapar_(primeiroNome_(p.nome))},` : `${ola},`,
+        `Estás na lista de espera, por isso és das primeiras pessoas a saber: saiu agora uma fornada nova${quantos ? `, de só ${quantos} terços` : ''}.`,
+        `Na lista de espera pediste ${pediste}.`,
+        `Cada terço custa ${PRECO_TERCO} €, com os portes incluídos, e segue com a pagela de como rezar o terço. ` +
+          (metodos ? `Pagas por ${metodos}, e chega` : 'Chega') + ' a tua casa em até 5 dias úteis.',
+        'Fazemo-los à mão, um a um, e são poucos. Quem comprar primeiro leva-os, por isso, se quiseres o teu, não deixes para depois.',
+        `<a href="${LOJA_URL}/#comprar" style="display:inline-block;background:#9a7843;color:#fffdf9;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 22px;border-radius:999px">Escolher o meu terço</a>`,
+        '<span style="font-size:13px;color:#85786b">Recebeste este email porque te inscreveste na lista de espera em seterosas.pt. Se não quiseres receber mais nada nosso, basta responderes a dizer.</span>']) });
     p.linhas.forEach(l => f.getRange(l, ESPERA.avisado).setValue(new Date()));
     enviados++;
   });
   return enviados;
+}
+
+// Lançamento agendado de uma fornada (Rita, 19-12-2026). Com FORNADA_AS preenchido, a vigia (de 5 em 5 minutos), à primeira
+// volta depois dessa hora, abre a loja e avisa a lista de espera, uma vez só. Se passou mais de 2 horas, ou se não há terços
+// na loja, não lança nada e avisa a Rita. No fim, a Rita recebe um email com o que aconteceu. Vazio, não faz nada.
+const FORNADA_AS = '';   // 'yyyy-MM-dd HH:mm', hora de Lisboa
+function lancarFornada_() {
+  if (!FORNADA_AS) return;
+  const quando = Utilities.parseDate(FORNADA_AS, 'Europe/Lisbon', 'yyyy-MM-dd HH:mm').getTime();
+  const agora = Date.now();
+  if (agora < quando) return;
+  const props = PropertiesService.getScriptProperties();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    if (props.getProperty('FORNADA_FEITA') === FORNADA_AS) return;
+    props.setProperty('FORNADA_FEITA', FORNADA_AS);
+  } finally { lock.releaseLock(); }
+  const rita = PAINEL_EMAILS[0];
+  const quantos = lojaEstado_().pecas.length;
+  if (agora - quando > 2 * 3600000 || !quantos) {
+    MailApp.sendEmail(rita, 'Sete Rosas: a fornada das ' + FORNADA_AS.slice(11) + ' não foi lançada',
+      !quantos ? 'Não havia terços disponíveis na loja, por isso não abri a loja nem mandei emails.'
+        : 'A vigia só correu mais de 2 horas depois da hora marcada, por isso não abri a loja nem mandei emails.');
+    return;
+  }
+  const chave = chave_();
+  if (props.getProperty('LOJA_ABERTA') !== 'sim') lojaAbrir(chave, true, '');
+  const enviados = avisarEspera(chave);
+  MailApp.sendEmail(rita, `Sete Rosas: a fornada abriu, com ${quantos} terços`,
+    `A loja abriu às ${Utilities.formatDate(new Date(), 'Europe/Lisbon', 'HH:mm')} com ${quantos} terços, e a lista de espera recebeu ${enviados} emails.`);
 }
 
 // ─── Envios em lote (Rita, 15-12-2026) ───
