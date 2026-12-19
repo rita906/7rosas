@@ -131,7 +131,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .oferta b{color:var(--rose)}
 .oferta p{margin:0 0 6px}.oferta p:last-child{margin:0}
 .oferta-guia{font-size:13.5px;color:var(--muted)}.oferta-guia a{color:var(--gold)}
-.opcoes{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opcoes{border:0;margin:0 0 18px;padding:0;display:grid;grid-template-columns:1fr;gap:10px}
 .opcoes legend{font-family:inherit;font-weight:700;font-size:17px;margin:0 0 10px;padding:0;color:var(--ink)}
 .opcao{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 12px 12px;border:2px solid var(--line);border-radius:16px;background:var(--paper);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
 .opcao input{position:absolute;opacity:0;pointer-events:none}
@@ -141,6 +141,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .opcao:has(input:checked){border-color:var(--rose);background:var(--blush)}
 .opcao:has(input:checked)::after{content:"✓";position:absolute;top:10px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--rose);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
 .opcao:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.opcao.destaque{padding:26px 16px 16px;margin-top:10px;box-shadow:0 8px 22px rgba(181,111,127,.18)}
+.opcao.destaque .op-t{font-size:17px}
+.opcao.destaque .op-p{font-size:36px}
+.opcao.destaque .op-d{font-size:13.5px;color:var(--ink)}
+.op-selo{position:absolute;top:-11px;left:14px;background:var(--rose);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.opcao.simples{padding:10px 14px;border-width:1.5px}
+.opcao.simples .op-t{font-size:14px;font-weight:600}
+.opcao.simples .op-d{font-size:12px}
+.opcao.simples:has(input:checked){background:var(--paper)}
 .grande-foto{position:fixed;inset:0;z-index:50;background:rgba(40,32,26,.85);display:grid;place-items:center;padding:16px;grid-template-rows:1fr auto;gap:14px}
 .grande-foto img{max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;align-self:end}
 .grande-foto .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -308,8 +317,8 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
 
     <form class="espera dados" id="dados" hidden novalidate>
       <fieldset class="opcoes" id="escolhaGuia" hidden><legend>Escolhe a tua opção</legend>
-        <label class="opcao"><input type="radio" name="oferta" value="guia" checked><span class="op-t">Terço + guia</span><span class="op-p">25 €</span><span class="op-d">Com o guia «Vamos Conhecer Jesus» (vale 7,99 €), por email</span></label>
-        <label class="opcao"><input type="radio" name="oferta" value="simples"><span class="op-t">Só o terço</span><span class="op-p">20 €</span><span class="op-d">Sem o guia. Só hoje: a última vez a este preço</span></label>
+        <label class="opcao destaque"><input type="radio" name="oferta" value="guia" checked><span class="op-selo">A melhor escolha</span><span class="op-t">Terço + guia «Vamos Conhecer Jesus»</span><span class="op-p">25 €</span><span class="op-d">O guia vale 7,99 € e vai de oferta, por email: 66 páginas ilustradas para conhecer Jesus em família.</span></label>
+        <label class="opcao simples"><input type="radio" name="oferta" value="simples"><span class="op-t">Só o terço, 20 €</span><span class="op-d">Sem o guia. Só hoje, a última vez a este preço.</span></label>
       </fieldset>
       <h3>Para onde enviamos?</h3>
       <div class="row">
