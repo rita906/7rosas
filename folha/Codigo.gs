@@ -728,6 +728,9 @@ function lojaEstado_(acesso) {
   return {
     aberta: props.getProperty('LOJA_ABERTA') === 'sim',
     proxima: props.getProperty('LOJA_PROXIMA') || '',
+    // A hora a que a fornada agendada abre (FORNADA_AS), para o contador do site; 0 quando não há nenhuma por abrir
+    abreEm: FORNADA_AS && props.getProperty('FORNADA_FEITA') !== FORNADA_AS && props.getProperty('LOJA_ABERTA') !== 'sim'
+      ? Utilities.parseDate(FORNADA_AS, 'Europe/Lisbon', 'yyyy-MM-dd HH:mm').getTime() : 0,
     pagamento: METODOS.includes('transferencia') || !!props.getProperty('STRIPE_SK'),
     metodo: METODO,
     metodos: METODOS.filter(m => m !== 'mbway' || !!props.getProperty('STRIPE_SK')),
