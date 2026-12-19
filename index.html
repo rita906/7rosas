@@ -642,7 +642,7 @@ function desenhar(){
     b.innerHTML='<span class="fotos"></span><span class="leg"><b></b><span></span></span><span class="visto" aria-hidden="true">✓</span>';
     g.fotos.slice(0,2).forEach((f,i)=>{const im=document.createElement("img");im.loading="lazy";im.src=f;im.alt="Terço "+(p.nome||nome(p.cor))+(dupla?", exemplo "+(i+1):varios?"":", n.º "+p.id);b.querySelector(".fotos").append(im)});
     if(dupla){const ex=document.createElement("span");ex.className="ex";ex.textContent="Dois exemplos: as cores das contas variam de terço para terço.";b.querySelector(".leg").append(ex)}
-    b.querySelector("b").textContent=p.nome||nome(p.cor);b.querySelector(".leg span").textContent=(g.ps.length===1&&loja.aberta&&!varios?"n.º "+p.id:g.ps.length===1?"Resta 1":"Restam "+g.ps.length)+" · "+precoAtual()+" €";
+    b.querySelector("b").textContent=p.nome||nome(p.cor);b.querySelector(".leg span").textContent=(g.ps.length===1&&loja.aberta&&!varios?"n.º "+p.id:g.ps.length===1?"Resta 1":"Restam "+g.ps.length)+" · "+(loja.precoSemGuia&&!sel.length?"20 € ou 25 €":precoAtual()+" €");
     if(!loja.aberta){b.onclick=()=>{espera[p.cor]=espera[p.cor]||1;atualizar();$("espera").scrollIntoView({behavior:"smooth",block:"center"})};const w0=document.createElement("div");w0.style.position="relative";if(dupla)w0.style.gridColumn="1 / -1";b.querySelector(".visto").remove();w0.append(b);box.appendChild(w0);return}
     if(k>1){b.querySelector(".visto").textContent=k;b.querySelector(".visto").classList.add("n")}
     b.onclick=()=>{sel=on?sel.filter(x=>!g.ps.some(y=>y.id===x)):[...sel,p.id].slice(-MAX);$("erro").hidden=true;atualizar()};
@@ -748,7 +748,7 @@ function atualizar(){
   $("espera").hidden=!espera;
   $("esperaTit").textContent=loja.aberta&&filtro&&!daCor(filtro)?"O "+nome(filtro)+" esgotou":"Lista de espera";
   $("fundoResta").textContent=loja.bloqueada?"🔒 Só para a lista":!loja.aberta&&loja.abreEm>Date.now()?"Abre "+quandoAbre(loja.abreEm):!loja.aberta?(t?"Fornada em breve":"Fornada esgotada"):t===null?"":t===0?"Esgotou":t===1?"Só resta 1":"Restam "+t;
-  $("fundoBt").textContent=!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*precoAtual()):"Escolher o meu";
+  $("fundoBt").textContent=!loja.aberta&&loja.abreEm&&!loja.bloqueada?"Ver os terços":!loja.aberta||t===0?"Lista de espera":pode?"Comprar · "+eur(n*precoAtual()):"Escolher o meu";
   $("fundoPreco").textContent=pode?(n>1?n+" terços escolhidos":"1 terço escolhido"):loja.precoSemGuia&&loja.aberta?"20 € ou 25 € com o guia":"25 € · guia oferecido";
 }
 $("fundoBt").onclick=()=>{if(loja.aberta&&sel.length)comprar();else $("comprar").scrollIntoView({behavior:"smooth"})};
