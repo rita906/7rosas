@@ -95,6 +95,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .btn:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .pagas{font-size:14px;color:var(--muted);text-wrap:pretty}
 .erro{color:var(--rose);font-weight:700;font-size:15px}
+.gralha{display:grid;gap:10px;border:1px solid var(--rose);border-radius:14px;padding:14px;font-size:15px}
+.gralha b{overflow-wrap:anywhere}
+.gralha span{display:block}
+.gralha .acoes{display:flex;flex-wrap:wrap;gap:8px}
+.gralha .btn{flex:1 1 auto}
 
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .chip{appearance:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -357,6 +362,10 @@ footer{font-family:var(--display);font-style:italic;color:var(--gold);font-size:
         <div class="field"><label for="cTel">Telemóvel</label><input id="cTel" type="tel" inputmode="tel" autocomplete="tel"></div>
       </div>
       <div class="field"><label for="cEmail">Email</label><input id="cEmail" type="email" autocomplete="email"></div>
+      <div class="gralha" id="cGralha" role="alert" hidden>
+        <p><span>O teu email parece ter uma gralha.</span><span>Querias escrever <b id="cGralhaTxt"></b>?</span></p>
+        <div class="acoes"><button type="button" class="btn" id="cGralhaSim">Sim, corrige</button><button type="button" class="btn ghost" id="cGralhaNao">Não, está certo</button></div>
+      </div>
       <div class="field"><label for="cMorada">Morada <span class="hint">(rua, número e andar)</span></label><input id="cMorada" autocomplete="street-address"></div>
       <div class="row">
         <div class="field"><label for="cCp">Código postal</label><input id="cCp" inputmode="numeric" maxlength="8" placeholder="0000-000" autocomplete="postal-code"></div>
@@ -791,6 +800,32 @@ $("dados").addEventListener("submit",e=>{e.preventDefault();comprar()});
 $("cFat").addEventListener("change",e=>{$("cFatDados").hidden=!e.target.checked;if(e.target.checked)$("cNif").focus()});
 $("cNif").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,9)});
 
+// Um email mal escrito não recebe a confirmação nem os PDFs (a encomenda n.º 35 ficou com «gmail.como»). Antes do pagamento,
+// se o fim do email parece ter uma gralha, sugere-se o certo; quem diz que está bem segue na mesma (Rita, 22-12-2026)
+const DOMINIOS=["gmail.com","hotmail.com","outlook.com","live.com","icloud.com","yahoo.com","sapo.pt","hotmail.pt","outlook.pt","live.com.pt"];
+const DOMINIOS_OK=[...DOMINIOS,"mail.com","ymail.com","live.pt","yahoo.pt","yahoo.co","yahoo.com.br","hotmail.co.uk","hotmail.fr","hotmail.it","hotmail.es","outlook.fr","outlook.es","yahoo.fr","yahoo.es"];
+// há só uma diferença entre as duas palavras: uma letra a mais, a menos, trocada, ou duas letras seguidas ao contrário
+function quaseIgual(a,b){
+  let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+  const x=a.slice(i),y=b.slice(i);
+  return x.slice(1)===y||x===y.slice(1)||x.slice(1)===y.slice(1)||(x.length>1&&x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2));
+}
+function emailCerto(email){
+  const i=email.lastIndexOf("@"),d=email.slice(i+1).toLowerCase();
+  if(i<1||DOMINIOS_OK.includes(d))return "";
+  const certo=d==="gmail.pt"?"gmail.com":DOMINIOS.find(x=>quaseIgual(d,x))||d.replace(/\.(con|como|comm|cmo|ocm|vom|xom)$/,".com");
+  return certo===d?"":email.slice(0,i+1)+certo;
+}
+let emailConfirmado="";
+function verGralha(){
+  const email=$("cEmail").value.trim(),certo=email===emailConfirmado?"":emailCerto(email);
+  $("cGralhaTxt").textContent=certo;$("cGralha").hidden=!certo;return !!certo;
+}
+$("cEmail").addEventListener("change",verGralha);
+$("cEmail").addEventListener("input",()=>{$("cGralha").hidden=true});
+$("cGralhaSim").onclick=()=>{$("cEmail").value=$("cGralhaTxt").textContent;$("cGralha").hidden=true};
+$("cGralhaNao").onclick=()=>{emailConfirmado=$("cEmail").value.trim();$("cGralha").hidden=true};
+
 // Comprar: o servidor guarda os terços 30 minutos e devolve a página de pagamento da Stripe
 async function comprar(){
   if(!loja.aberta||!sel.length)return;
@@ -805,6 +840,7 @@ async function comprar(){
   if($("cFat").checked&&!/^\d{9}$/.test(cliente.nif))falta.push("o NIF com 9 algarismos (ou tira o visto da fatura)");
   if(!cliente.consentimento)falta.push("autorizares o tratamento dos dados");
   if(falta.length){err.textContent="Falta "+falta.join(", ")+".";err.hidden=false;$("dados").scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(verGralha()){$("cGralha").scrollIntoView({behavior:"smooth",block:"center"});return}
   bt.disabled=true;bt.textContent="A registar a tua compra…";
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
